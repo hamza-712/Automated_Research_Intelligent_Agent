@@ -43,9 +43,23 @@ def _title_overlap(a: str, b: str) -> float:
     return inter / min(sum(ta.values()), sum(tb.values()))
 
 
+def _author_match(want_authors: list[str], paper: Paper) -> bool:
+    """True if any wanted surname appears among the paper's authors (or none wanted).
+
+    Generic titles ("Privacy", "Theory of Superconductivity") match far too many
+    records on tokens alone, so an author surname is the reliable disambiguator.
+    """
+    if not want_authors:
+        return True
+    names = " ".join(paper.authors).lower()
+    return any(a.lower() in names for a in want_authors)
+
+
 def _resolve(fetcher: SemanticScholarFetcher, spec: dict) -> tuple[Paper | None, str]:
     """Return (paper, note). note documents how it resolved (or why it didn't)."""
     want = spec["title"]
+    authors = spec.get("authors") or []
+
     if spec.get("arxiv_id"):
         paper = fetcher.fetch_by_id(f"ARXIV:{spec['arxiv_id']}")
         if paper is None:
@@ -53,18 +67,28 @@ def _resolve(fetcher: SemanticScholarFetcher, spec: dict) -> tuple[Paper | None,
         ov = _title_overlap(want, paper.title)
         if ov < TITLE_MATCH_MIN:
             return None, f"arXiv title mismatch ({ov:.2f}): got {paper.title!r}"
-        return paper, f"arXiv:{spec['arxiv_id']} (title overlap {ov:.2f})"
+        if not _author_match(authors, paper):
+            return None, f"arXiv author mismatch: got {paper.authors[:3]}"
+        return paper, f"arXiv:{spec['arxiv_id']} (title {ov:.2f})"
 
-    # No arXiv id — search by title and take the best-matching candidate.
-    candidates = fetcher.fetch(want, max_results=5)
+    # No arXiv id — search by title, then pick the best candidate that ALSO clears the
+    # author gate. Iterating (not just taking the top hit) is what avoids binding a
+    # generic title to a famous impostor.
+    candidates = fetcher.fetch(want, max_results=10)
     best, best_ov = None, 0.0
     for c in candidates:
         ov = _title_overlap(want, c.title)
+        if ov < TITLE_MATCH_MIN or not _author_match(authors, c):
+            continue
         if ov > best_ov:
             best, best_ov = c, ov
-    if best is None or best_ov < TITLE_MATCH_MIN:
-        return None, f"title search best overlap {best_ov:.2f} (< {TITLE_MATCH_MIN})"
-    return best, f"title search (overlap {best_ov:.2f})"
+    if best is None:
+        return None, (f"no candidate cleared title>={TITLE_MATCH_MIN} + author gate "
+                      f"({len(candidates)} seen)")
+    note = f"title search (overlap {best_ov:.2f}{', author-verified' if authors else ''})"
+    if best.year and abs(best.year - spec["year"]) > 25:
+        note += f" [year drift {best.year} vs {spec['year']}]"
+    return best, note
 
 
 def main() -> int:

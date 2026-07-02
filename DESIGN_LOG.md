@@ -574,3 +574,73 @@ SQLite archive; a daily scheduler; an evaluation harness (summary quality + chai
 accuracy, 3 evaluators); and the 8000-word report + reflective portfolio. The open
 known-gaps (expansion threshold tuning, summary-quality metrics) fold naturally into
 the evaluation work.
+
+---
+
+## Step 16 — Phase 0: known-lineage baseline (bracketing Sprint 6)
+
+Before adding citations, I built a **known-lineage gold corpus** to get a *before* number
+to measure Sprint 6 against (and re-use as the Sprint 7 validation set). Seven hand-curated
+lineages — 3 CS/ML (boosting, word/contextual representations, R-CNN detection) plus 4
+cross-domain probes (physics superconductivity, computational-biology sequence alignment,
+legal privacy scholarship, social-scientific study of religion, distributional linguistics).
+Each paper is resolved to a real Semantic Scholar record by arXiv id or title search, then
+**verified** (title token-overlap + an author-surname gate) so nothing silently binds to an
+impostor. `evaluate_chain_vs_gold()` scores the built chain on exact-parent accuracy,
+lineage-membership accuracy, edge precision/recall, and root accuracy.
+
+**Resolution is itself a finding.** Naïve title matching mis-bound five papers (e.g. the
+one-word gold title *"Privacy"* matched *"Deep Learning with Differential Privacy"*; a
+generic *"Theory of Superconductivity"* bound to a 1948 impostor, not BCS 1957). Adding an
+author-surname gate + candidate iteration fixed all five and correctly left the two
+Warren-&-Brandeis-era legal papers **unresolved** (28/30) — S2's coverage is deep in STEM,
+sparse in pre-war legal scholarship. This is the graceful-degradation case (Decision 3)
+made concrete.
+
+**Baseline (MiniLM similarity + temporal only, no LLM, no citations):**
+
+| view | exact-parent | lineage-membership | edge F1 | root |
+|---|---|---|---|---|
+| language models | 1.00 | 1.00 | 1.00 | 1.00 |
+| boosting | 0.50 | 1.00 | 0.50 | 1.00 |
+| object detection | 0.33 | 1.00 | 0.33 | 1.00 |
+| physics (superconductivity) | 0.50 | 1.00 | 0.50 | 1.00 |
+| biology (alignment) | 0.67 | 1.00 | 0.67 | 1.00 |
+| religion | 0.50 | 0.50 | 0.67 | 1.00 |
+| humanities (distributional) | 0.00 | 0.00 | 0.00 | 1.00 |
+| **combined (28 papers)** | **0.55** | **0.85** | **0.58** | **0.88** |
+
+**Headline:** similarity captures *relatedness*, not *lineage*. On the 3 tight CS lineages,
+lineage-membership is a perfect 1.00 (no cross-family edges) yet exact-parent is only 0.64 —
+[EVOLUTION_CHAINS.md](EVOLUTION_CHAINS.md) §1 confirmed with numbers. Every edge shows as
+`related / Weak|Candidate`: Sprint 5's honesty holds — nothing over-claims lineage.
+
+**Four failure modes, isolated by the corpus:**
+1. **Seminal-hub attraction** (boosting, physics, biology). Later papers attach to the
+   strongly-worded *foundational* paper rather than their immediate predecessor
+   (XGBoost/LightGBM/CatBoost all hang off GBM; BLAST off Needleman–Wunsch; high-Tc off BCS).
+   → *Citations disambiguate: LightGBM cites XGBoost, not just GBM.* Sprint 6's core target.
+2. **Same-year direction scramble** (detection). Fast R-CNN and Faster R-CNN are both 2015;
+   the `(year, −citations)` tie-break sorted Faster *before* Fast, reversing the arrow.
+   → *Order on full `publicationDate`; use citation direction (Faster cites Fast).*
+3. **Sparse-text disconnection** (humanities, Weber). Old papers with no abstract embed on a
+   short title alone, fall below the 0.35 floor, and become isolated roots (missed edges).
+   → *A data/coverage limit; honest to report. Citations may or may not rescue these.*
+4. **True cross-domain bridge penalised by a partitioned gold.** In the combined run the
+   system linked *Latent Semantic Analysis (1990) → word2vec (2013)* — a genuinely correct
+   intellectual ancestry that our lineage labels score as contamination (the one edge that
+   drops combined lineage-accuracy to 0.85 and root-accuracy to 0.88). A reminder that a
+   chain is an interpretive claim: sometimes similarity's "over-linking" is insight, and the
+   gold partition is the oversimplification. Discussed as a nuance, not counted as a win.
+
+Tooling: [corpus/gold_lineages.json](corpus/gold_lineages.json),
+`SemanticScholarFetcher.fetch_by_id`, `evaluation.evaluate_chain_vs_gold` (+4 tests),
+[scripts/build_corpus.py](scripts/build_corpus.py),
+[scripts/baseline_chains.py](scripts/baseline_chains.py). 110 offline tests pass.
+
+## Next: Sprint 6 — citation grounding
+
+Fetch S2 references (with `intents`/`isInfluential`/`contexts`) → citation-aware parent
+selection (prefer a cited predecessor, verified substantive vs perfunctory) → bibliographic
+coupling → confidence v2 → SPECTER embedding hook. Re-run this exact harness after, and
+report the before/after against the 0.55 / 0.85 baseline above.

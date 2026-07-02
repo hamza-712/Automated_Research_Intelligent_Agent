@@ -35,6 +35,57 @@
         {"key": "faster_rcnn", "title": "Faster R-CNN: Towards Real-Time Object Detection with Region Proposal Networks", "year": 2015, "arxiv_id": "1506.01497"},
         {"key": "mask_rcnn", "title": "Mask R-CNN", "year": 2017, "arxiv_id": "1703.06870"}
       ]
+    },
+    {
+      "id": "physics_superconductivity",
+      "name": "Superconductivity theory",
+      "why": "Cross-domain probe (physics). Sequential theory milestones; well indexed in S2.",
+      "papers": [
+        {"key": "bcs", "title": "Theory of Superconductivity", "year": 1957, "arxiv_id": null, "authors": ["Bardeen", "Cooper", "Schrieffer"]},
+        {"key": "josephson", "title": "Possible new effects in superconductive tunnelling", "year": 1962, "arxiv_id": null, "authors": ["Josephson"]},
+        {"key": "high_tc", "title": "Possible high Tc superconductivity in the Ba-La-Cu-O system", "year": 1986, "arxiv_id": null, "authors": ["Bednorz", "Muller"]}
+      ]
+    },
+    {
+      "id": "biology_alignment",
+      "name": "Biological sequence alignment / search",
+      "why": "Cross-domain probe (computational biology). A textbook methodological lineage; strong S2 coverage.",
+      "papers": [
+        {"key": "needleman_wunsch", "title": "A general method applicable to the search for similarities in the amino acid sequence of two proteins", "year": 1970, "arxiv_id": null},
+        {"key": "smith_waterman", "title": "Identification of common molecular subsequences", "year": 1981, "arxiv_id": null},
+        {"key": "blast", "title": "Basic local alignment search tool", "year": 1990, "arxiv_id": null},
+        {"key": "psi_blast", "title": "Gapped BLAST and PSI-BLAST: a new generation of protein database search programs", "year": 1997, "arxiv_id": null}
+      ]
+    },
+    {
+      "id": "law_privacy",
+      "name": "Privacy in legal scholarship",
+      "why": "Cross-domain probe (law). A genuine doctrinal lineage: Prosser builds on Warren & Brandeis; Solove builds on Prosser. Tests sparse legal-scholarship coverage in S2.",
+      "papers": [
+        {"key": "warren_brandeis", "title": "The Right to Privacy", "year": 1890, "arxiv_id": null, "authors": ["Warren", "Brandeis"]},
+        {"key": "prosser_privacy", "title": "Privacy", "year": 1960, "arxiv_id": null, "authors": ["Prosser"]},
+        {"key": "solove_taxonomy", "title": "A Taxonomy of Privacy", "year": 2006, "arxiv_id": null, "authors": ["Solove"]}
+      ]
+    },
+    {
+      "id": "religion_social_scientific",
+      "name": "Social-scientific study of religion",
+      "why": "Cross-domain probe (religious studies / sociology of religion). Tests humanities-adjacent coverage; older canonical works may not resolve.",
+      "papers": [
+        {"key": "weber_protestant", "title": "The Protestant Ethic and the Spirit of Capitalism", "year": 1905, "arxiv_id": null, "authors": ["Weber"]},
+        {"key": "geertz_religion", "title": "Religion as a Cultural System", "year": 1966, "arxiv_id": null, "authors": ["Geertz"]},
+        {"key": "stark_theory", "title": "A Theory of Religion", "year": 1987, "arxiv_id": null, "authors": ["Stark", "Bainbridge"]}
+      ]
+    },
+    {
+      "id": "humanities_distributional",
+      "name": "Distributional theory of meaning",
+      "why": "Cross-domain probe (linguistics / digital humanities). The intellectual ancestry behind word embeddings; bridges humanities and the ML lineages.",
+      "papers": [
+        {"key": "harris_distributional", "title": "Distributional Structure", "year": 1954, "arxiv_id": null, "authors": ["Harris"]},
+        {"key": "firth_synopsis", "title": "A synopsis of linguistic theory 1930-1955", "year": 1957, "arxiv_id": null, "authors": ["Firth"]},
+        {"key": "lsa", "title": "Indexing by Latent Semantic Analysis", "year": 1990, "arxiv_id": null, "authors": ["Deerwester", "Dumais", "Landauer"]}
+      ]
     }
   ]
 }
