@@ -123,6 +123,13 @@ the proposal's 3-evaluator questionnaire tied to the confidence tiers.
 *Parallel alignment track:* add the **Dataset** summary dimension (six, not five),
 ROUGE-L, and dashboard **task-submission** (+ optional HTMX) to match the proposal.
 
+**Beyond Sprint 7 — Deep Search** *(future work, designed not built)*
+An explicit, opt-in, **tiered** mode (Level 0 instant → Level 3 full-text, hours–days) that
+recovers the *logical derivation* between papers via claim-level reasoning, not just similarity
++ citations. Contract-bearing ("this may take minutes, hours or days — proceed?"), async /
+checkpointed / resumable, and Gemini-budget-paced. Full design in **`DEEP_SEARCH.md`**. The
+daily agent stays at Level 0 by default.
+
 ## Testing strategy
 
 Offline `pytest` suite (mocked LLM/network, toy embedder) validates logic with no
