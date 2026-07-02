@@ -52,7 +52,7 @@ analysis framework. The LLM is a tool called inside your logic, not the project.
 | 14 | `evaluation` (summary + chain metrics) | – | ✅ done |
 | 12 | `api` (read-only FastAPI dashboard) | 5 | ✅ done |
 | – | report (8000 words) + portfolio | – | ⏳ Sprint 4 |
-| 15 | `RelationVerdict` — typed/explained/confidence edges | 3 | 🔭 Sprint 5 |
+| 15 | `RelationVerdict` — typed/explained/confidence edges | 3 | ✅ Sprint 5 |
 | 16 | citation grounding + co-citation/coupling | 1/3 | 🔭 Sprint 6 |
 | 17 | SPECTER2/SciNCL scientific embeddings | 4 | 🔭 Sprint 6 |
 | 18 | chain validation (gold lineages) + citation-intent | – | 🔭 Sprint 7 |
@@ -95,11 +95,12 @@ Sprints 1–4 deliver a working pipeline, but the chains assert *lineage* from e
 rationale, the trustworthy-edge schema, and per-sprint deliverables are in
 **`EVOLUTION_CHAINS.md`**. In brief:
 
-**Sprint 5 — Honest, explained, confidence-scored edges** *(do first)*
+**Sprint 5 — Honest, explained, confidence-scored edges** ✅ *done*
 Typed relations (incl. **parallel/independent**), a grounded one-line explanation, a
 confidence **tier**, and **provenance** on every edge — via budget-managed LLM
-verification, no new data sources. Similarity-only edges are shown as *candidates*, never
-facts.
+verification (`ChainBuilder.verify_edges`), no new data sources. Similarity-only edges are
+shown as *Candidates*, never facts. Also added the **Dataset** summary dimension. Verified
+offline (106 tests) and live via Gemma.
 
 **Sprint 6 — Citation grounding + scientific embeddings** *(substantive contribution)*
 Pull Semantic Scholar references → mark edges **cited vs inferred**; add co-citation /

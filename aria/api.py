@@ -122,6 +122,11 @@ def _detail_body(digest: DailyDigest) -> str:
 
     if digest.chain:
         parts.append("<h2>Research evolution chain</h2>")
+        parts.append(
+            "<p class='muted' style='font-size:.83rem'>Each edge shows a relation type, a "
+            "confidence <b>tier</b>, and its <b>provenance</b>. <em>Similarity-only</em> "
+            "links are at most <b>Candidate</b> — relatedness inferred from embeddings + "
+            "date, not verified lineage; LLM-verified edges carry an explanation.</p>")
         parts.append(_chain_tree(digest.chain))
 
     if digest.comparison and digest.comparison.key_differences:
@@ -158,6 +163,7 @@ def _summary_card(paper, summary) -> str:
     fields = [
         ("Problem", summary.problem),
         ("Method", summary.method),
+        ("Dataset", summary.dataset or "—"),
         ("Results", summary.results),
         ("Limitations", summary.limitations),
         ("Relevance", summary.relevance_to_client or "—"),
@@ -179,16 +185,25 @@ def _chain_tree(chain) -> str:
         children.setdefault(node.parent_uid, []).append(node)
 
     def render(node) -> str:
-        badge = ""
+        meta = ""
         if node.parent_uid:
-            badge = (f"<span class='badge'>{html.escape(str(node.relation_to_parent))}"
-                     f" · {node.similarity}</span>")
+            rel = html.escape(str(node.relation_to_parent or "related"))
+            tier = node.confidence_tier or "?"
+            prov = "+".join(node.provenance) if node.provenance else "similarity"
+            meta = (
+                f"<span class='rel tier-{html.escape(tier.lower())}'>{rel}</span>"
+                f"<span class='badge'>{html.escape(tier)}</span>"
+                f"<span class='badge'>{html.escape(prov)}</span>"
+                f"<span class='badge'>sim {node.similarity}</span>"
+            )
+        expl = (f"<div class='expl'>{html.escape(node.explanation)}</div>"
+                if node.explanation else "")
         kids = children.get(node.paper_uid, [])
         inner = "".join(render(k) for k in kids)
         sub = f"<ul>{inner}</ul>" if inner else ""
         year = node.year or "?"
-        return (f"<li>{html.escape(node.title)} <span class='muted'>({year})</span>"
-                f"{badge}{sub}</li>")
+        return (f"<li>{html.escape(node.title)} <span class='muted'>({year})</span> "
+                f"{meta}{expl}{sub}</li>")
 
     roots = children.get(None, [])
     return "<ul class='tree'>" + "".join(render(r) for r in roots) + "</ul>"
@@ -266,7 +281,13 @@ border:1px solid var(--line);border-radius:6px;padding:.05rem .4rem;margin-left:
 .card .field .k{color:var(--muted);font-weight:600;margin-right:.4rem}
 ul.tree,ul.tree ul{list-style:none;margin:0;padding-left:1.1rem}
 ul.tree ul{border-left:1px solid var(--line)}
-ul.tree li{padding:.22rem 0;font-size:.92rem}
+ul.tree li{padding:.25rem 0;font-size:.92rem}
+.rel{font-size:.72rem;font-weight:600;padding:.05rem .45rem;border-radius:6px;margin-left:.35rem}
+.tier-high{background:#e7f6ec;color:#1a7f37;border:1px solid #b7e0c2}
+.tier-medium{background:#e8f0fe;color:#1a56db;border:1px solid #c3d5f7}
+.tier-candidate{background:#fef7e6;color:#9a6700;border:1px solid #f2e0b0}
+.tier-weak{background:#f4f6f8;color:#6b7280;border:1px solid #e6e8eb}
+.expl{font-size:.83rem;color:#444;margin:.15rem 0 .1rem}
 table.cmp{border-collapse:collapse;width:100%;font-size:.84rem;margin:.5rem 0}
 table.cmp th,table.cmp td{border:1px solid var(--line);padding:.4rem .55rem;
 vertical-align:top;text-align:left}

@@ -42,3 +42,9 @@ def test_prompt_includes_client_context(sample_papers):
     prompt = s._build_prompt(sample_papers[0])
     assert "G-Research" in prompt
     assert sample_papers[0].title in prompt
+
+
+def test_prompt_asks_for_dataset_dimension(sample_papers):
+    # Sprint 5 / proposal alignment: dataset is one of the six critical dimensions.
+    prompt = Summariser(llm=FakeLLM(structured_reply=_GOOD))._build_prompt(sample_papers[0])
+    assert "dataset" in prompt.lower()

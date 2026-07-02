@@ -30,15 +30,17 @@ def _digest() -> DailyDigest:
     p2 = Paper(title="LightGBM", abstract="histogram boosting", url="http://x/2",
                source="arxiv", arxiv_id="1706.09516", published=date(2017, 12, 4))
     summaries = {
-        p1.uid: PaperSummary(problem="the-problem", method="m", results="r",
-                             limitations="l", future_directions="f"),
-        p2.uid: PaperSummary(problem="faster", method="m2", results="r2",
-                             limitations="l2", future_directions="f2"),
+        p1.uid: PaperSummary(problem="the-problem", method="m", dataset="ImageNet",
+                             results="r", limitations="l", future_directions="f"),
+        p2.uid: PaperSummary(problem="faster", method="m2", dataset="Higgs",
+                             results="r2", limitations="l2", future_directions="f2"),
     }
     chain = [
         ChainNode(paper_uid=p1.uid, title=p1.title, year=2016),
         ChainNode(paper_uid=p2.uid, title=p2.title, year=2017, parent_uid=p1.uid,
-                  relation_to_parent="extends", similarity=0.81),
+                  relation_to_parent="extends", similarity=0.81, confidence=0.72,
+                  confidence_tier="Candidate", provenance=["similarity", "llm"],
+                  explanation="adds a histogram split-finder"),
     ]
     comparison = ComparisonResult(
         paper_uids=[p1.uid, p2.uid],
@@ -75,7 +77,11 @@ def test_digest_view_renders_everything(client):
     r = client.get(f"/digest/{_NAME}")
     assert r.status_code == 200
     assert "the-problem" in r.text          # summary card
-    assert "extends" in r.text              # chain relation badge
+    assert "Dataset" in r.text              # six-dimension summary
+    assert "ImageNet" in r.text             # dataset value rendered
+    assert "extends" in r.text              # chain relation type
+    assert "Candidate" in r.text            # confidence tier badge
+    assert "adds a histogram split-finder" in r.text  # edge explanation
     assert "diff-A" in r.text               # comparison key difference
     assert "Coverage" in r.text             # metric chip label
 

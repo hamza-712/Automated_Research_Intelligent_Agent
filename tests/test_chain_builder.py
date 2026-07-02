@@ -13,8 +13,14 @@ import pytest
 pytest.importorskip("networkx")
 import networkx as nx  # noqa: E402
 
-from aria.intelligence.chain_builder import ChainBuilder  # noqa: E402
-from aria.models import Paper  # noqa: E402
+from aria.intelligence.chain_builder import (  # noqa: E402
+    ChainBuilder,
+    _canonical_relation,
+    _edge_confidence,
+    _tier,
+)
+from aria.models import Paper, RelationVerdict  # noqa: E402
+from tests.helpers import FakeLLM  # noqa: E402
 
 
 class SeqEmbedder:
@@ -94,3 +100,65 @@ def test_single_paper_has_no_edges(fake_embedder, sample_papers):
     g = cb.build(sample_papers[:1])
     assert g.number_of_nodes() == 1
     assert cb.main_path(g) == [sample_papers[0].uid]
+
+
+# --- Sprint 5: honest, verified, confidence-scored edges ------------------- #
+def test_unverified_edges_do_not_claim_lineage():
+    cb = ChainBuilder(embedder=SeqEmbedder(), min_similarity=0.5)
+    node = {n.title: n for n in cb.to_chain_nodes(cb.build(_seq_papers()))}["Method 4"]
+    assert node.relation_to_parent == "related"          # NOT "extends"
+    assert node.provenance == ["similarity"]
+    assert node.direction_basis == "temporal"            # inferred, flagged
+    assert node.confidence is not None
+    assert node.confidence_tier in ("Candidate", "Weak")  # similarity-only ceiling
+
+
+def test_verify_edges_adds_type_explanation_provenance():
+    cb = ChainBuilder(embedder=SeqEmbedder(), min_similarity=0.5)
+    papers = _seq_papers()
+    g = cb.build(papers)
+    llm = FakeLLM(structured_reply={"relation_type": "extends",
+                                    "explanation": "adds histogram binning",
+                                    "confidence": 0.9})
+    assert cb.verify_edges(g, papers, llm) >= 1
+    node = {n.title: n for n in cb.to_chain_nodes(g)}["Method 4"]
+    assert node.relation_to_parent == "extends"
+    assert node.explanation == "adds histogram binning"
+    assert "llm" in node.provenance
+
+
+def test_verify_edges_is_best_effort_and_capped():
+    cb = ChainBuilder(embedder=SeqEmbedder(), min_similarity=0.5)
+    papers = _seq_papers()
+    # A failing LLM must not crash and must leave edges in their honest state.
+    g = cb.build(papers)
+    assert cb.verify_edges(g, papers, FakeLLM(fail_times=99)) == 0
+    assert {n.title: n for n in cb.to_chain_nodes(g)}["Method 4"].relation_to_parent == "related"
+    # max_edges caps how many are verified.
+    g2 = cb.build(papers)
+    llm = FakeLLM(structured_reply={"relation_type": "improves", "explanation": "e",
+                                    "confidence": 0.8})
+    assert cb.verify_edges(g2, papers, llm, max_edges=1) == 1
+
+
+def test_edge_confidence_semantics():
+    assert _edge_confidence(0.8, None) < 0.8                     # unverified is modest
+    assert _edge_confidence(0.8, RelationVerdict(relation_type="unrelated",
+                                                 confidence=0.9)) < 0.2   # collapses
+    extends = RelationVerdict(relation_type="extends", confidence=0.9)
+    parallel = RelationVerdict(relation_type="parallel", confidence=0.9)
+    assert _edge_confidence(0.8, extends) > _edge_confidence(0.8, parallel)
+
+
+def test_tier_provenance_ceiling():
+    assert _tier(0.95, ["similarity"]) == "Candidate"           # similarity-only caps
+    assert _tier(0.95, ["similarity", "citation", "llm"]) == "High"
+    assert _tier(0.50, ["similarity", "co-citation"]) == "Medium"
+    assert _tier(0.20, ["similarity"]) == "Weak"
+
+
+def test_relation_synonyms_normalised():
+    assert _canonical_relation("Builds On") == "extends"
+    assert _canonical_relation("competes") == "compares"
+    assert _canonical_relation("improves") == "improves"
+    assert _canonical_relation("banana") == "related"           # unknown -> honest fallback

@@ -10,7 +10,8 @@ from aria.models import ChainNode, DailyDigest, PaperSummary
 
 
 def _summary(**over) -> PaperSummary:
-    base = dict(problem="p", method="m", results="r", limitations="l", future_directions="f")
+    base = dict(problem="p", method="m", dataset="d", results="r",
+                limitations="l", future_directions="f")
     base.update(over)
     return PaperSummary(**base)
 
@@ -40,8 +41,9 @@ def test_evaluate_summaries_full_coverage(sample_papers):
 
 def test_evaluate_summaries_partial_coverage(sample_papers):
     p = sample_papers[0]
-    ev = evaluate_summaries([p], {p.uid: _summary(method="", results="", limitations="")})
-    assert ev.dimension_coverage == 2 / 5         # only problem + future_directions filled
+    ev = evaluate_summaries(
+        [p], {p.uid: _summary(method="", dataset="", results="", limitations="")})
+    assert ev.dimension_coverage == 2 / 6         # only problem + future_directions of 6
 
 
 # --- chain ----------------------------------------------------------------- #

@@ -28,7 +28,8 @@ from typing import Dict, List, Optional, Sequence
 
 from .models import ChainNode, DailyDigest, Paper, PaperSummary
 
-_SUMMARY_DIMENSIONS = ["problem", "method", "results", "limitations", "future_directions"]
+_SUMMARY_DIMENSIONS = ["problem", "method", "dataset", "results",
+                       "limitations", "future_directions"]
 _WORD = re.compile(r"[a-z0-9]+")
 
 

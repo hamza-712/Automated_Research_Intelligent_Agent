@@ -126,6 +126,19 @@ def test_new_papers_ranked_by_relevance(tmp_path, fake_embedder):
     assert d.new_papers[0].title == "A RELEVANT survey"   # most seed-similar first
 
 
+def test_chain_edges_verified_when_llm_present(tmp_path, sample_papers, fake_embedder):
+    orch = _orchestrator(tmp_path, sample_papers, fake_embedder)
+    # self.llm is only used for edge verification; give it a relation-verdict LLM.
+    orch.llm = FakeLLM(structured_reply={"relation_type": "extends",
+                                         "explanation": "adds a histogram split-finder",
+                                         "confidence": 0.9})
+    d = orch.run_daily("XGBoost")
+    verified = [n for n in d.chain if n.parent_uid and "llm" in n.provenance]
+    assert verified                                   # at least one edge was verified
+    assert verified[0].relation_to_parent == "extends"
+    assert verified[0].explanation == "adds a histogram split-finder"
+
+
 def test_render_digest_markdown(tmp_path, sample_papers, fake_embedder):
     orch = _orchestrator(tmp_path, sample_papers, fake_embedder)
     md = render_digest_markdown(orch.run_daily("XGBoost"))

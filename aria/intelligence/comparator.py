@@ -29,6 +29,7 @@ logger = logging.getLogger("aria.intel.compare")
 _DIMENSION_FIELDS = {
     "problem": "problem",
     "method": "method",
+    "dataset": "dataset",
     "results": "results",
     "limitations": "limitations",
     "future_directions": "future_directions",

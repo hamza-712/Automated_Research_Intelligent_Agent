@@ -55,6 +55,8 @@ class Orchestrator:
         max_summaries: int = 5,
         max_chain: int = 25,
         max_compare: int = 4,
+        verify_chain: bool = True,
+        max_verify_edges: int = 15,
         use_vector_store: bool = True,
         digest_dir: Optional[Path] = None,
     ):
@@ -79,6 +81,8 @@ class Orchestrator:
         self.max_summaries = max_summaries
         self.max_chain = max_chain
         self.max_compare = max_compare
+        self.verify_chain = verify_chain
+        self.max_verify_edges = max_verify_edges
         self.digest_dir = digest_dir or (settings.data_dir / "digests")
         self.vector_store = vector_store
         if use_vector_store and vector_store is None:
@@ -214,6 +218,14 @@ class Orchestrator:
             return
         try:
             graph = self.chain_builder.build(material)
+            # Verify edges (relation type + explanation + confidence). Best-effort and
+            # capped; skipped when no LLM is configured so chains still build offline.
+            if self.verify_chain and self.llm is not None:
+                try:
+                    self.chain_builder.verify_edges(
+                        graph, material, self.llm, max_edges=self.max_verify_edges)
+                except Exception as e:  # noqa: BLE001
+                    digest.notes.append(f"chain verification skipped: {e}")
             digest.chain = self.chain_builder.to_chain_nodes(graph)
             digest.main_path = self.chain_builder.main_path(graph)
         except Exception as e:  # noqa: BLE001

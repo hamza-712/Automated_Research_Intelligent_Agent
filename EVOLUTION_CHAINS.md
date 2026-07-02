@@ -89,8 +89,12 @@ Builds on the completed Sprints 1–4. Each sprint stays within the project's co
 local-first, Gemini free-tier-aware (budget guard + Gemma fallback), and fully
 offline-testable (fakes for LLM/network/models).
 
-### Sprint 5 — Honest, explained, confidence-scored edges *(Option A — do first)*
+### Sprint 5 — Honest, explained, confidence-scored edges *(Option A)* ✅ done
 The cheap, high-credibility win: make existing edges honest without new data sources.
+*Delivered:* `RelationVerdict` + extended `ChainNode`; `ChainBuilder.verify_edges()`
+(LLM types + explains, incl. `parallel`/`unrelated`); `_edge_confidence`/`_tier` with the
+similarity-only→Candidate ceiling; dashboard rendering; the **Dataset** dimension. Verified
+live (XGBoost→LightGBM stays *Candidate* with a grounded explanation). See DESIGN_LOG Step 15.
 
 - **`RelationVerdict` model** + extend `ChainNode` with `relation_type`, `explanation`,
   `confidence`, `provenance`, `direction_basis`.

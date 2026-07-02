@@ -7,7 +7,7 @@ rationale", "testing & validation", and "critical evaluation" sections.
 
 > **Execution status.** Sprints 1–3 (and the Sprint 4 CLI + evaluation harness) have
 > now been executed end to end on the target machine (Windows, P2000, local Gemma via
-> Ollama). The full offline `pytest` suite passes (**98 passed, 1 skipped** — the skip
+> Ollama). The full offline `pytest` suite passes (**106 passed, 1 skipped** — the skip
 > is the real-embedding test behind `RUN_MODEL_TESTS`), the real embedding model and
 > ChromaDB are verified, and the live pipeline + agent demos produce sensible output.
 > The earlier **[needs live run]** flags are now resolved; what each live run actually
@@ -433,6 +433,39 @@ the archive grows. Tested in `test_api.py`.
 
 ---
 
+## Step 15 — Sprint 5: honest, verified, confidence-scored edges
+
+**What.** The chain now separates *relatedness* from *lineage*. An unverified edge is
+labelled only `related`, with `provenance=["similarity"]` and
+`direction_basis="temporal"` (direction is inferred, not evidenced). `ChainBuilder.
+verify_edges()` reads both abstracts with the LLM and returns a `RelationVerdict`
+(`relation_type` incl. **parallel/unrelated**, a one-line **explanation**, a
+**confidence**); `_edge_confidence` blends similarity with the verdict and `_tier` maps
+it to High/Medium/**Candidate**/Weak. Similarity-only edges are capped at *Candidate* by
+construction. The dashboard renders type + tier + provenance + explanation, with a note
+that similarity-only links are not verified lineage. Also added the sixth summary
+dimension, **Dataset** (proposal alignment).
+
+**Why.** The previous heuristic labelled high-similarity edges `extends` — exactly the
+over-claim the critical-evaluation discussion flagged: it asserted derivation from
+evidence of mere topical similarity. Sprint 5 makes the system *honest first*: it never
+claims lineage it cannot support, it can decline (`parallel`/`unrelated`), and every edge
+carries its evidence (provenance) and a calibrated tier. This is the foundation the
+citation grounding (Sprint 6) builds on to unlock Medium/High tiers.
+
+**Self-analysis.** Verified live: an unverified XGBoost→LightGBM edge was `related /
+Candidate / [similarity]`; after Gemma verification it gained a grounded explanation and
+`provenance=[similarity, llm]`, confidence 0.70→0.75, tier still *Candidate* (no citation
+evidence yet — correct). Weakness observed: local Gemma sometimes returns a near-synonym
+relation word ("competes"), so a `_canonical_relation` synonym map guards against losing
+it to the fallback; and confidence weights are hand-set (`_edge_confidence`) — they should
+be calibrated against the Sprint 7 gold set. Cost is managed: verification is capped
+(`max_verify_edges`), best-effort, and skipped when no LLM is configured, so chains still
+build fully offline. Tested in `test_chain_builder.py` (honest default, verify, cap,
+failure, confidence, tiers, synonyms) and `test_orchestrator.py` (verification in the loop).
+
+---
+
 ## Cross-cutting self-analysis (code quality & efficiency)
 
 - **Consistency:** every external call (LLM, arXiv, S2, Ollama) is wrapped with
@@ -456,7 +489,7 @@ the archive grows. Tested in `test_api.py`.
 
 Recorded as validation material for the report's "testing & validation" section.
 
-- **Offline unit suite:** `98 passed, 1 skipped` (the skip is the real-embedding test
+- **Offline unit suite:** `106 passed, 1 skipped` (the skip is the real-embedding test
   behind `RUN_MODEL_TESTS`). Covers models, fetchers (incl. S2 backoff + rate limiting),
   storage, the LLM fallback, the budget guard, expansion, summariser, chain builder,
   comparator, the full orchestrator loop, the CLI, the evaluation harness, and the

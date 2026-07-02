@@ -63,6 +63,8 @@ class Summariser:
             "Fill every field concisely and specifically (1-3 sentences each):\n"
             "- problem: the gap or question the paper addresses\n"
             "- method: the core approach/technique\n"
+            "- dataset: the data/benchmarks it uses or evaluates on (name them; say "
+            "'not specified' if the abstract does not say)\n"
             "- results: the main findings or claimed improvement\n"
             "- limitations: weaknesses, threats to validity, or unaddressed cases\n"
             "- future_directions: what the authors or you suggest next\n"

@@ -66,10 +66,17 @@ class Paper(BaseModel):
 
 
 class PaperSummary(BaseModel):
-    """Structured critical summary produced by the summariser (Module 8)."""
+    """Structured critical summary produced by the summariser (Module 8).
+
+    Six fixed critical dimensions (problem, method, dataset, results, limitations,
+    future_directions) as specified in the proposal — kept in a stable order so
+    summaries stay comparable. `dataset` defaults to "" so digests written before it
+    was added still load.
+    """
 
     problem: str
     method: str
+    dataset: str = ""
     results: str
     limitations: str
     future_directions: str
@@ -78,15 +85,40 @@ class PaperSummary(BaseModel):
     relevance_to_client: Optional[str] = None  # framed for G-Research's domain
 
 
+class RelationVerdict(BaseModel):
+    """An LLM judgement of how a later paper relates to an earlier one (Sprint 5).
+
+    Produced by reading both abstracts. `relation_type` includes `parallel` (related
+    but independent) and `unrelated`, so the model can decline to assert lineage
+    instead of being forced to invent one.
+    """
+
+    relation_type: str = "related"   # extends|improves|applies|compares|contradicts|parallel|unrelated|related
+    explanation: str = ""            # one line: what the later paper changed vs the earlier
+    confidence: float = 0.0          # 0..1, the model's own confidence in the relation
+
+
 class ChainNode(BaseModel):
-    """One node in a research-evolution chain (Module 9)."""
+    """One node in a research-evolution chain (Module 9), plus its edge to its parent.
+
+    Sprint 5 makes the edge *honest*: an unverified link is only ever `related` with
+    `provenance=["similarity"]` and `direction_basis="temporal"` (an inferred, not
+    evidenced, direction). A lineage type (`extends`, `improves`, …) and an
+    `explanation` are set only when an LLM has verified the pair.
+    """
 
     paper_uid: str
     title: str
-    relation_to_parent: Optional[str] = None   # "improves" | "extends" | "applies" | ...
+    relation_to_parent: Optional[str] = None   # relation TYPE: related|extends|parallel|...
     parent_uid: Optional[str] = None
     similarity: Optional[float] = None          # 0..1 embedding similarity to parent
     year: Optional[int] = None
+    # Sprint 5 — trustworthy-edge fields:
+    explanation: Optional[str] = None           # what changed (only when LLM-verified)
+    confidence: Optional[float] = None           # 0..1 combined edge confidence
+    confidence_tier: Optional[str] = None        # High | Medium | Candidate | Weak
+    provenance: List[str] = Field(default_factory=list)   # e.g. ["similarity","llm"]
+    direction_basis: str = "temporal"            # "temporal" (inferred) | "citation"
 
 
 class ComparisonResult(BaseModel):
