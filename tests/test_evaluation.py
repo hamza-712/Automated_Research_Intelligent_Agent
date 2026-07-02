@@ -2,6 +2,7 @@
 
 from aria.evaluation import (
     evaluate_chain,
+    evaluate_chain_vs_gold,
     evaluate_digest,
     evaluate_summaries,
     rouge1,
@@ -78,6 +79,50 @@ def test_evaluate_empty_chain():
     assert ev.connectivity == 0.0
     assert ev.longest_line == 0
     assert ev.temporal_consistency == 1.0          # vacuously consistent
+
+
+# --- gold-lineage validation (Phase 2) ------------------------------------- #
+# gold lineage: a -> b -> c ; d is a founder of a second lineage with child e.
+_GOLD_PARENT = {"a": None, "b": "a", "c": "b", "d": None, "e": "d"}
+_LINEAGE_OF = {"a": "L1", "b": "L1", "c": "L1", "d": "L2", "e": "L2"}
+
+
+def _nodes(parent):
+    """Build ChainNodes from a predicted {uid: parent_uid} map."""
+    return [ChainNode(paper_uid=u, title=u.upper(), parent_uid=p) for u, p in parent.items()]
+
+
+def test_gold_perfect_reconstruction():
+    ev = evaluate_chain_vs_gold(_nodes(_GOLD_PARENT), _GOLD_PARENT, _LINEAGE_OF)
+    assert ev.n_scored == 5
+    assert ev.parent_accuracy == 1.0
+    assert ev.lineage_accuracy == 1.0
+    assert ev.edge_precision == 1.0 and ev.edge_recall == 1.0 and ev.edge_f1 == 1.0
+    assert ev.root_accuracy == 1.0
+
+
+def test_gold_wrong_parent_same_lineage():
+    # c's parent should be b, but we predict a — wrong parent, right lineage.
+    pred = {"a": None, "b": "a", "c": "a", "d": None, "e": "d"}
+    ev = evaluate_chain_vs_gold(_nodes(pred), _GOLD_PARENT, _LINEAGE_OF)
+    assert ev.parent_accuracy == 2 / 3            # b, e right; c wrong
+    assert ev.lineage_accuracy == 1.0             # c's wrong parent is still in L1
+    assert ev.edge_recall == 2 / 3
+
+
+def test_gold_cross_lineage_link_penalised():
+    # e wrongly parented onto a foreign lineage's paper c.
+    pred = {"a": None, "b": "a", "c": "b", "d": None, "e": "c"}
+    ev = evaluate_chain_vs_gold(_nodes(pred), _GOLD_PARENT, _LINEAGE_OF)
+    assert ev.lineage_accuracy == 2 / 3           # e crosses L2 -> L1
+    assert ev.root_accuracy == 1.0                # d still correctly a root
+
+
+def test_gold_ignores_unresolved_papers():
+    # Only a and b were resolved/built; c,d,e missing from the chain.
+    ev = evaluate_chain_vs_gold(_nodes({"a": None, "b": "a"}), _GOLD_PARENT, _LINEAGE_OF)
+    assert ev.n_scored == 2
+    assert ev.parent_accuracy == 1.0
 
 
 # --- digest roll-up -------------------------------------------------------- #

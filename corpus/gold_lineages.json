@@ -1,0 +1,40 @@
+{
+  "_about": "Hand-curated known-lineage gold set for validating ARIA's evolution chains (Phase 2). Each lineage is an ordered list of papers where paper[i]'s direct methodological ancestor is paper[i-1]. These edges are the ground truth: within a lineage the arrows are real, well-documented derivations; across lineages there should be NO edge. Papers are resolved to real Semantic Scholar records at fetch time by arXiv id (where a confident one exists) or by title search, and the resolved title is verified against `title` before acceptance. `year` is the accepted publication year, used only for sanity-checking the resolution (the builder uses the fetched publicationDate).",
+  "lineages": [
+    {
+      "id": "boosting",
+      "name": "Gradient boosting for tabular data",
+      "why": "Client-relevant (G-Research / quant tabular ML). A textbook derivation chain.",
+      "papers": [
+        {"key": "adaboost", "title": "A decision-theoretic generalization of on-line learning and an application to boosting", "year": 1997, "arxiv_id": null},
+        {"key": "gbm", "title": "Greedy function approximation: A gradient boosting machine", "year": 2001, "arxiv_id": null},
+        {"key": "xgboost", "title": "XGBoost: A Scalable Tree Boosting System", "year": 2016, "arxiv_id": "1603.02754"},
+        {"key": "lightgbm", "title": "LightGBM: A Highly Efficient Gradient Boosting Decision Tree", "year": 2017, "arxiv_id": null},
+        {"key": "catboost", "title": "CatBoost: unbiased boosting with categorical features", "year": 2018, "arxiv_id": null}
+      ]
+    },
+    {
+      "id": "language_models",
+      "name": "Word/contextual representations",
+      "why": "A widely-known NLP lineage with a clear staged progression.",
+      "papers": [
+        {"key": "word2vec", "title": "Efficient Estimation of Word Representations in Vector Space", "year": 2013, "arxiv_id": "1301.3781"},
+        {"key": "glove", "title": "GloVe: Global Vectors for Word Representation", "year": 2014, "arxiv_id": null},
+        {"key": "elmo", "title": "Deep contextualized word representations", "year": 2018, "arxiv_id": "1802.05365"},
+        {"key": "bert", "title": "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding", "year": 2018, "arxiv_id": "1810.04805"},
+        {"key": "roberta", "title": "RoBERTa: A Robustly Optimized BERT Pretraining Approach", "year": 2019, "arxiv_id": "1907.11692"}
+      ]
+    },
+    {
+      "id": "object_detection",
+      "name": "R-CNN family (object detection)",
+      "why": "A tight, unambiguous engineering lineage — each paper explicitly supersedes the last.",
+      "papers": [
+        {"key": "rcnn", "title": "Rich feature hierarchies for accurate object detection and semantic segmentation", "year": 2014, "arxiv_id": "1311.2524"},
+        {"key": "fast_rcnn", "title": "Fast R-CNN", "year": 2015, "arxiv_id": "1504.08083"},
+        {"key": "faster_rcnn", "title": "Faster R-CNN: Towards Real-Time Object Detection with Region Proposal Networks", "year": 2015, "arxiv_id": "1506.01497"},
+        {"key": "mask_rcnn", "title": "Mask R-CNN", "year": 2017, "arxiv_id": "1703.06870"}
+      ]
+    }
+  ]
+}

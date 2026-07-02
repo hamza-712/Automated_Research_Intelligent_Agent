@@ -59,6 +59,68 @@ class SummaryEval:
 
 
 @dataclass
+class GoldChainEval:
+    """How well a built chain reconstructs a *known* lineage (Phase 2 validation).
+
+    Ground truth is a `gold_parent` map (child_uid -> its true parent_uid, or None for a
+    lineage founder). All metrics are computed only over papers that appear in both the
+    chain and the gold map, so unresolved/missing papers don't distort the score.
+    """
+    n_scored: int                  # papers judged (present in both chain and gold)
+    parent_accuracy: float         # fraction of non-root papers whose parent is exactly right
+    lineage_accuracy: float        # fraction whose predicted parent is in the correct lineage
+    edge_precision: float          # predicted edges that are true gold edges
+    edge_recall: float             # gold edges the chain recovered
+    edge_f1: float
+    root_accuracy: float           # gold founders correctly left parentless
+
+
+def evaluate_chain_vs_gold(chain: Sequence[ChainNode],
+                           gold_parent: Dict[str, Optional[str]],
+                           lineage_of: Optional[Dict[str, str]] = None) -> GoldChainEval:
+    """Score a built chain against a hand-labelled lineage.
+
+    `gold_parent`: child_uid -> true parent_uid (None => lineage founder / root).
+    `lineage_of`:  uid -> lineage id, used for the softer `lineage_accuracy` (did we at
+    least stay within the right family, even if the exact parent is wrong?).
+    """
+    pred_parent = {n.paper_uid: n.parent_uid for n in chain}
+    # Judge only papers present in both the prediction and the gold set.
+    scored = [uid for uid in gold_parent if uid in pred_parent]
+
+    non_root = [uid for uid in scored if gold_parent[uid]]
+    roots = [uid for uid in scored if not gold_parent[uid]]
+
+    parent_correct = sum(pred_parent[uid] == gold_parent[uid] for uid in non_root)
+    if lineage_of is not None:
+        lineage_correct = sum(
+            pred_parent[uid] is not None
+            and lineage_of.get(pred_parent[uid]) == lineage_of.get(uid)
+            for uid in non_root
+        )
+    else:
+        lineage_correct = parent_correct
+    root_correct = sum(pred_parent[uid] is None for uid in roots)
+
+    gold_edges = {(gold_parent[uid], uid) for uid in non_root}
+    pred_edges = {(pred_parent[uid], uid) for uid in scored if pred_parent[uid]}
+    hits = len(pred_edges & gold_edges)
+    precision = hits / len(pred_edges) if pred_edges else 0.0
+    recall = hits / len(gold_edges) if gold_edges else 0.0
+    f1 = 0.0 if precision + recall == 0 else 2 * precision * recall / (precision + recall)
+
+    return GoldChainEval(
+        n_scored=len(scored),
+        parent_accuracy=(parent_correct / len(non_root)) if non_root else 0.0,
+        lineage_accuracy=(lineage_correct / len(non_root)) if non_root else 0.0,
+        edge_precision=precision,
+        edge_recall=recall,
+        edge_f1=f1,
+        root_accuracy=(root_correct / len(roots)) if roots else 1.0,
+    )
+
+
+@dataclass
 class ChainEval:
     n_nodes: int
     n_edges: int

@@ -30,6 +30,7 @@ from .base import Fetcher
 logger = logging.getLogger("aria.fetch.s2")
 
 _API = "https://api.semanticscholar.org/graph/v1/paper/search"
+_PAPER = "https://api.semanticscholar.org/graph/v1/paper/{id}"
 _FIELDS = "title,abstract,authors,year,publicationDate,url,externalIds,citationCount"
 _RETRYABLE = (429, 500, 502, 503, 504)
 
@@ -65,7 +66,7 @@ class SemanticScholarFetcher(Fetcher):
 
     def fetch(self, query: str, max_results: int = 5) -> List[Paper]:
         params = {"query": query, "limit": max_results, "fields": _FIELDS}
-        resp = self._get_with_retry(params, query)
+        resp = self._get_with_retry(_API, params, query)
         if resp is None:
             return []
 
@@ -80,18 +81,36 @@ class SemanticScholarFetcher(Fetcher):
         logger.info("Semantic Scholar returned %d papers for %r", len(papers), query)
         return papers
 
+    def fetch_by_id(self, paper_id: str) -> Optional[Paper]:
+        """Fetch one specific paper by an S2-resolvable id.
+
+        `paper_id` may be a raw S2 paperId or a typed id such as `ARXIV:1603.02754`,
+        `DOI:10.1145/...`, or `CorpusId:12345`. Used to pull *known* papers (e.g. the
+        gold-lineage corpus) rather than search hits. Returns None on failure so a
+        missing paper never sinks a batch.
+        """
+        url = _PAPER.format(id=paper_id)
+        resp = self._get_with_retry(url, {"fields": _FIELDS}, paper_id)
+        if resp is None:
+            return None
+        try:
+            return self._to_paper(resp.json())
+        except Exception as e:  # noqa: BLE001
+            logger.warning("Could not parse S2 paper %r: %s", paper_id, e)
+            return None
+
     # ------------------------------------------------------------------ #
-    def _get_with_retry(self, params: dict, query: str) -> Optional[requests.Response]:
+    def _get_with_retry(self, url: str, params: dict, ctx: str) -> Optional[requests.Response]:
         """GET with exponential backoff on rate-limit/5xx. Returns None on give-up."""
         for attempt in range(self.max_retries + 1):
             try:
                 self._rate_limit(self.min_interval)  # stay under 1 req/sec
-                resp = requests.get(_API, params=params, headers=self.headers,
+                resp = requests.get(url, params=params, headers=self.headers,
                                     timeout=self.timeout)
                 if resp.status_code in _RETRYABLE and attempt < self.max_retries:
                     wait = self._retry_wait(resp, attempt)
                     logger.info("S2 %s for %r — retrying in %.1fs (attempt %d/%d)",
-                                resp.status_code, query, wait, attempt + 1, self.max_retries)
+                                resp.status_code, ctx, wait, attempt + 1, self.max_retries)
                     time.sleep(wait)
                     continue
                 resp.raise_for_status()
@@ -101,10 +120,10 @@ class SemanticScholarFetcher(Fetcher):
                 if attempt < self.max_retries:
                     wait = self.backoff_base * (2 ** attempt)
                     logger.info("S2 request error for %r (%s) — retrying in %.1fs",
-                                query, e, wait)
+                                ctx, e, wait)
                     time.sleep(wait)
                     continue
-                logger.warning("Semantic Scholar request failed for %r: %s", query, e)
+                logger.warning("Semantic Scholar request failed for %r: %s", ctx, e)
                 return None
         return None
 
