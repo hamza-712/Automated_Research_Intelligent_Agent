@@ -18,8 +18,10 @@ from aria.intelligence.chain_builder import (  # noqa: E402
     _canonical_relation,
     _edge_confidence,
     _tier,
+    build_citation_index,
+    build_coupling_index,
 )
-from aria.models import Paper, RelationVerdict  # noqa: E402
+from aria.models import Paper, Reference, RelationVerdict  # noqa: E402
 from tests.helpers import FakeLLM  # noqa: E402
 
 
@@ -162,3 +164,106 @@ def test_relation_synonyms_normalised():
     assert _canonical_relation("competes") == "compares"
     assert _canonical_relation("improves") == "improves"
     assert _canonical_relation("banana") == "related"           # unknown -> honest fallback
+
+
+# --- Sprint 6: citation-grounded edges ------------------------------------- #
+def _ref(to_key: str, **over) -> Reference:
+    """A Reference to paper `id<k>` in the SeqEmbedder corpus (uid == arxiv id)."""
+    base = dict(cited_paper_id=None, cited_arxiv=to_key, cited_doi=None)
+    base.update(over)
+    return Reference(**base)
+
+
+def test_build_citation_index_matches_by_any_identifier():
+    papers = [
+        Paper(title="A", url="u", arxiv_id="1601.1", paper_id="pidA"),
+        Paper(title="B", url="u", doi="10.5/b", paper_id="pidB"),
+    ]
+    refs = {
+        papers[1].uid: [                       # B cites A (by paperId) + an outsider
+            Reference(cited_paper_id="pidA", cited_arxiv=None, cited_doi=None),
+            Reference(cited_paper_id="outsider", cited_arxiv=None, cited_doi=None),
+        ]
+    }
+    idx = build_citation_index(papers, refs)
+    assert list(idx[papers[1].uid]) == [papers[0].uid]      # outsider dropped
+
+
+def test_citation_overrides_similarity_for_parent():
+    papers = _seq_papers()                      # Method 1..4, each most similar to k-1
+    cb = ChainBuilder(embedder=SeqEmbedder(), min_similarity=0.5)
+    # Method 4 cites Method 1 (substantive) even though it is most *similar* to Method 3.
+    idx = build_citation_index(papers, {papers[3].uid: [_ref("id1", is_influential=True)]})
+    node = {n.title: n for n in cb.to_chain_nodes(cb.build(papers, citations=idx))}["Method 4"]
+    assert node.parent_uid == papers[0].uid                 # citation won, not similarity
+    assert "citation" in node.provenance
+    assert node.direction_basis == "citation"               # evidenced, not inferred
+
+
+def test_citation_parent_is_most_recent_predecessor():
+    papers = _seq_papers()
+    cb = ChainBuilder(embedder=SeqEmbedder(), min_similarity=0.5)
+    # Method 4 cites Method 1 and Method 3 -> the most-recent cited predecessor (3) wins,
+    # regardless of intent (a paper cites its whole ancestry; recency marks the direct one).
+    refs = {papers[3].uid: [_ref("id1", intents=("methodology",)),
+                            _ref("id3", intents=("background",))]}
+    idx = build_citation_index(papers, refs)
+    node = {n.title: n for n in cb.to_chain_nodes(cb.build(papers, citations=idx))}["Method 4"]
+    assert node.parent_uid == papers[2].uid                 # Method 3, most recent cited
+
+
+def test_substantive_citation_lifts_confidence_over_perfunctory():
+    papers = _seq_papers()
+    cb = ChainBuilder(embedder=SeqEmbedder(), min_similarity=0.5)
+
+    def tier_for(intents, influential=False):
+        refs = {papers[3].uid: [_ref("id3", intents=intents, is_influential=influential)]}
+        idx = build_citation_index(papers, refs)
+        n = {x.title: x for x in cb.to_chain_nodes(cb.build(papers, citations=idx))}["Method 4"]
+        return n.confidence, n.confidence_tier
+
+    subst_conf, subst_tier = tier_for(("methodology",))
+    perf_conf, perf_tier = tier_for(("background",))
+    assert subst_conf > perf_conf                           # substantive scores higher
+    assert subst_tier == "Medium"                           # citation (no LLM) -> Medium
+    assert perf_tier == "Candidate"                         # perfunctory stays a candidate
+
+
+def test_no_citations_falls_back_to_similarity():
+    papers = _seq_papers()
+    cb = ChainBuilder(embedder=SeqEmbedder(), min_similarity=0.5)
+    node = {n.title: n for n in cb.to_chain_nodes(cb.build(papers, citations={}))}["Method 4"]
+    assert node.parent_uid == papers[2].uid                 # Method 3, unchanged
+    assert node.direction_basis == "temporal"
+
+
+def test_edge_confidence_citation_semantics():
+    uncited = _edge_confidence(0.8, None)
+    perfunctory = _edge_confidence(0.8, None, cited=True, substantive=False)
+    substantive = _edge_confidence(0.8, None, cited=True, substantive=True)
+    assert substantive > perfunctory > uncited
+
+
+def test_tier_high_requires_citation_and_llm():
+    assert _tier(0.7, ["similarity", "citation"]) == "Medium"          # citation alone
+    assert _tier(0.7, ["similarity", "citation", "llm"]) == "High"     # + LLM confirmation
+
+
+def test_build_coupling_index_counts_shared_refs():
+    refs = {
+        "A": [_ref("x1"), _ref("x2"), _ref("x3")],
+        "B": [_ref("x2"), _ref("x3"), _ref("x9")],   # shares x2, x3 with A
+    }
+    coupling = build_coupling_index(refs)
+    assert coupling["A"]["B"] == 2 and coupling["B"]["A"] == 2
+
+
+def test_coupling_lifts_uncited_edge_to_medium():
+    papers = _seq_papers()
+    cb = ChainBuilder(embedder=SeqEmbedder(), min_similarity=0.5)
+    coupling = {papers[3].uid: {papers[2].uid: 4}, papers[2].uid: {papers[3].uid: 4}}
+    node = {n.title: n for n in
+            cb.to_chain_nodes(cb.build(papers, coupling=coupling, coupling_min=3))}["Method 4"]
+    assert node.parent_uid == papers[2].uid                 # still similarity-selected
+    assert "bibliographic-coupling" in node.provenance
+    assert node.confidence_tier == "Medium"                 # coupling lifts above Candidate

@@ -12,8 +12,9 @@ key off `uid`, so getting it right here keeps every later module simple.
 from __future__ import annotations
 
 import hashlib
+from dataclasses import dataclass, field as dc_field
 from datetime import date, datetime
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -63,6 +64,31 @@ class Paper(BaseModel):
     def embedding_text(self) -> str:
         """Text used to embed this paper (title carries most signal, abstract adds context)."""
         return f"{self.title}\n\n{self.abstract}".strip()
+
+
+@dataclass(frozen=True)
+class Reference:
+    """One outgoing citation from a paper to a paper it references (Sprint 6).
+
+    `intents` come from Semantic Scholar's citation-intent classifier
+    (`background` | `methodology` | `result`); `is_influential` is S2's flag for a
+    citation used substantively (not merely listed); `contexts` are the sentence(s)
+    around the citation. Together they separate a real methodological debt from a
+    perfunctory background mention without spending an LLM call.
+    """
+    cited_paper_id: Optional[str]
+    cited_arxiv: Optional[str]
+    cited_doi: Optional[str]
+    cited_title: str = ""
+    intents: Tuple[str, ...] = dc_field(default_factory=tuple)
+    is_influential: bool = False
+    contexts: Tuple[str, ...] = dc_field(default_factory=tuple)
+
+    @property
+    def is_substantive(self) -> bool:
+        """First-pass, LLM-free verdict: a methodology/result intent or an influential
+        citation is substantive; a background-only mention is treated as perfunctory."""
+        return self.is_influential or bool({"methodology", "result"} & set(self.intents))
 
 
 class PaperSummary(BaseModel):

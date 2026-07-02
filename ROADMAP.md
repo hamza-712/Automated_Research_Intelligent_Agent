@@ -53,9 +53,10 @@ analysis framework. The LLM is a tool called inside your logic, not the project.
 | 12 | `api` (read-only FastAPI dashboard) | 5 | ✅ done |
 | – | report (8000 words) + portfolio | – | ⏳ Sprint 4 |
 | 15 | `RelationVerdict` — typed/explained/confidence edges | 3 | ✅ Sprint 5 |
-| 16 | citation grounding + co-citation/coupling | 1/3 | 🔭 Sprint 6 |
-| 17 | SPECTER2/SciNCL scientific embeddings | 4 | 🔭 Sprint 6 |
-| 18 | chain validation (gold lineages) + citation-intent | – | 🔭 Sprint 7 |
+| – | known-lineage gold corpus + `evaluate_chain_vs_gold` | – | ✅ Phase 0 |
+| 16 | citation grounding (S2 references + intent) + bibliographic coupling | 1/3 | ✅ Sprint 6 |
+| 17 | SPECTER scientific embeddings (config hook + benchmarked) | 4 | ✅ Sprint 6 |
+| 18 | chain validation (gold lineages) + LLM citation-intent + expert study | – | 🔭 Sprint 7 |
 
 Phase 2 (Sprints 5–7) design: see **`EVOLUTION_CHAINS.md`**.
 
@@ -102,10 +103,17 @@ verification (`ChainBuilder.verify_edges`), no new data sources. Similarity-only
 shown as *Candidates*, never facts. Also added the **Dataset** summary dimension. Verified
 offline (106 tests) and live via Gemma.
 
-**Sprint 6 — Citation grounding + scientific embeddings** *(substantive contribution)*
-Pull Semantic Scholar references → mark edges **cited vs inferred**; add co-citation /
-bibliographic-coupling signals; calibrated triangulated confidence; add **SPECTER2/SciNCL**
-embeddings as a configurable, benchmarked alternative to MiniLM.
+**Sprint 6 — Citation grounding + scientific embeddings** ✅ *done*
+Pulls Semantic Scholar references (with S2's `intents`/`isInfluential`/`contexts`) so an
+edge follows a **real citation arrow** (`direction_basis="citation"`), preferring the most
+recent cited predecessor and marking it substantive vs perfunctory; adds
+**bibliographic-coupling** corroboration and confidence v2 (citation+LLM → High). Ships
+**SPECTER** behind `EMBEDDING_MODEL` and benchmarks it against MiniLM on the gold corpus.
+*Measured on the known-lineage corpus:* object-detection reconstruction 0.67 → **1.00** with
+citations; combined exact-parent MiniLM 0.60 → 0.65, SPECTER 0.55 → **0.70**. SPECTER reads
+hard within-domain lineages better (physics 0.50 → 1.00) but over-connects across domains at
+the shared 0.35 threshold (root-accuracy collapse) — so MiniLM stays the safe default and
+per-embedder threshold calibration is deferred to Sprint 7. See DESIGN_LOG Step 17.
 
 **Sprint 7 — Validation, citation-intent & expert study** *(rigour)*
 A **known-lineage gold set** (e.g. AdaBoost→GBM→XGBoost→LightGBM→CatBoost) to measure edge

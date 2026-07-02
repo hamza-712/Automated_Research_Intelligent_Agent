@@ -190,9 +190,13 @@ def _chain_tree(chain) -> str:
             rel = html.escape(str(node.relation_to_parent or "related"))
             tier = node.confidence_tier or "?"
             prov = "+".join(node.provenance) if node.provenance else "similarity"
+            # Direction basis: an arrow drawn from a real citation is evidenced; one drawn
+            # only from publication order is inferred (weaker) — surface the difference.
+            arrow = "cited↦" if node.direction_basis == "citation" else "inferred↦"
             meta = (
                 f"<span class='rel tier-{html.escape(tier.lower())}'>{rel}</span>"
                 f"<span class='badge'>{html.escape(tier)}</span>"
+                f"<span class='badge'>{html.escape(arrow)}</span>"
                 f"<span class='badge'>{html.escape(prov)}</span>"
                 f"<span class='badge'>sim {node.similarity}</span>"
             )

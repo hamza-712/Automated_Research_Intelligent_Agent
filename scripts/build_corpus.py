@@ -15,6 +15,7 @@ import json
 import re
 import sys
 from collections import Counter
+from dataclasses import asdict
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
@@ -124,8 +125,23 @@ def main() -> int:
     (OUT_DIR / "resolution_report.json").write_text(
         json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
 
+    # --- references (Sprint 6): the citation edges + intent signals ---------- #
+    print("\nFetching references (citation grounding)...")
+    refs_by_uid: dict = {}
+    for rec in records:
+        s2_id = rec["paper"].get("paper_id")
+        if not s2_id:
+            continue
+        refs = fetcher.fetch_references(s2_id)
+        refs_by_uid[rec["uid"]] = [asdict(r) for r in refs]
+        print(f"  {rec['key']:<16} {len(refs):>4} refs")
+    (OUT_DIR / "references.json").write_text(
+        json.dumps(refs_by_uid, indent=2, ensure_ascii=False), encoding="utf-8")
+
     resolved = sum(r["resolved"] for r in report)
-    print(f"Resolved {resolved}/{len(report)} papers -> {OUT_DIR / 'papers.json'}")
+    total_refs = sum(len(v) for v in refs_by_uid.values())
+    print(f"\nResolved {resolved}/{len(report)} papers, {total_refs} references "
+          f"-> {OUT_DIR}")
     return 0 if resolved else 1
 
 

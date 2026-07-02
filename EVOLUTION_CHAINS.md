@@ -110,23 +110,33 @@ live (XGBoost→LightGBM stays *Candidate* with a grounded explanation). See DES
 
 *Outcome:* edges stop asserting unproven lineage and start offering an evidenced hypothesis.
 
-### Sprint 6 — Citation grounding + scientific embeddings *(Option B — substantive contribution)*
+### Sprint 6 — Citation grounding + scientific embeddings *(Option B — substantive contribution)* ✅ done
 Ground edges in real citation data and stronger representations.
 
-- **Semantic Scholar references/citations**: fetch each paper's reference list (S2 graph API,
-  rate-limited as now); mark edges `cited` vs `inferred`.
-- **Bibliometric signals**: co-citation and bibliographic-coupling counts as corroborating
-  evidence; fold into provenance + confidence.
-- **Confidence v2** (calibrated triangulation): `cited + LLM-confirmed` → High;
-  `co-citation/coupling + similarity + LLM-plausible` → Medium; `similarity-only` → Candidate;
-  `LLM says unrelated` or sim below floor → drop.
-- **Scientific embeddings**: add **SPECTER2 / SciNCL** as a configurable embedder
-  (`EMBEDDING_MODEL`) and benchmark vs MiniLM on chain accuracy. (Heavier model — keep on D,
-  GPU on the P2000; gate behind config, MiniLM stays the safe default.)
-- **Tests**: reference-fetch parsing (mocked HTTP), coupling computation, confidence tiers.
+- **Semantic Scholar references** ✅: `fetch_references` pulls each paper's reference list
+  with S2's `intents` (background/methodology/result), `isInfluential`, and `contexts`.
+  `build_citation_index` reduces these to intra-set citation edges (matched on paperId/arXiv/
+  DOI). Parent selection prefers the **most recent cited predecessor** (best proxy for the
+  immediate ancestor); such an edge carries `direction_basis="citation"` — evidenced, not
+  inferred.
+- **Substantive vs perfunctory** ✅: a methodology/result or influential citation is
+  `provenance=[...,"citation"]`; a background-only mention is `"citation-weak"` and cannot,
+  alone, exceed Candidate. (Recency drives *which* edge; intent drives its *confidence*.)
+- **Bibliographic coupling** ✅: `build_coupling_index` counts shared references; ≥3 shared
+  lifts an otherwise similarity-only edge to Medium (`"bibliographic-coupling"` provenance).
+  (Co-citation deferred.)
+- **Confidence v2** ✅: `cited + substantive + LLM-confirmed` → High; citation *or* coupling
+  alone → Medium; similarity-only → Candidate; `unrelated`/below-floor → collapse.
+- **SPECTER embeddings** ✅: configurable via `EMBEDDING_MODEL`; benchmarked vs MiniLM on the
+  gold corpus (`scripts/baseline_chains.py --embedder allenai/specter`). MiniLM stays the safe
+  default — SPECTER over-connects a mixed corpus at the shared threshold (needs calibration).
+- **Tests** ✅: reference parsing (mocked HTTP), citation-index/coupling matching, most-recent
+  selection, substantive→confidence, tiering, and an offline orchestrator grounding path.
 
-*Outcome:* edges are backed by citations where they exist, and similarity now means
-"citationally related," not just "lexically similar."
+*Outcome (measured):* object-detection reconstruction 0.67 → **1.00**; combined exact-parent
+0.60 → 0.65 (MiniLM) / 0.55 → 0.70 (SPECTER). Edges are now backed by citations where S2 has
+them, degrading gracefully to similarity where it doesn't. Full before/after in DESIGN_LOG
+Step 17.
 
 ### Sprint 7 — Validation, citation-intent & expert study *(Option C — rigour)*
 Prove reliability rather than assert it.

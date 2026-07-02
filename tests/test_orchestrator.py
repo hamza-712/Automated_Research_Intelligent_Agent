@@ -11,8 +11,9 @@ import pytest
 pytest.importorskip("networkx")
 
 from aria.fetchers.base import Fetcher  # noqa: E402
+from aria.fetchers.semantic_scholar_fetcher import SemanticScholarFetcher  # noqa: E402
 from aria.intelligence import ChainBuilder, Comparator, QueryExpander, Summariser  # noqa: E402
-from aria.models import Paper  # noqa: E402
+from aria.models import Paper, Reference  # noqa: E402
 from aria.orchestrator import Orchestrator, render_digest_markdown  # noqa: E402
 from aria.storage import Database, SeenMemory  # noqa: E402
 from tests.helpers import FakeLLM  # noqa: E402
@@ -38,6 +39,22 @@ class BoomFetcher(Fetcher):
 
     def fetch(self, query: str, max_results: int = 5) -> List[Paper]:
         raise RuntimeError("network down")
+
+
+class FakeS2(SemanticScholarFetcher):
+    """An S2 fetcher whose network calls are canned — so the citation-grounding path
+    runs offline. `refs` maps the orchestrator's per-paper request id to a reference list."""
+    name = "fake_s2"
+
+    def __init__(self, papers: List[Paper], refs: dict):
+        self._papers = papers
+        self._refs = refs
+
+    def fetch(self, query: str, max_results: int = 5) -> List[Paper]:
+        return list(self._papers)[:max_results]
+
+    def fetch_references(self, paper_id: str, limit: int = 1000):
+        return self._refs.get(paper_id, [])
 
 
 class RelevanceEmbedder:
@@ -137,6 +154,20 @@ def test_chain_edges_verified_when_llm_present(tmp_path, sample_papers, fake_emb
     assert verified                                   # at least one edge was verified
     assert verified[0].relation_to_parent == "extends"
     assert verified[0].explanation == "adds a histogram split-finder"
+
+
+def test_chain_is_citation_grounded_when_references_exist(tmp_path, sample_papers,
+                                                          fake_embedder):
+    # LightGBM (paper_id "s2-2") cites XGBoost (arxiv 1603.02754) substantively.
+    refs = {"s2-2": [Reference(cited_paper_id=None, cited_arxiv="1603.02754",
+                               cited_doi=None, is_influential=True)]}
+    orch = _orchestrator(tmp_path, sample_papers, fake_embedder,
+                         fetchers=[FakeS2(sample_papers, refs)])
+    d = orch.run_daily("XGBoost")
+    lightgbm = next(n for n in d.chain if "LightGBM" in n.title)
+    assert lightgbm.parent_uid == "1603.02754"        # XGBoost, via the citation
+    assert lightgbm.direction_basis == "citation"      # evidenced, not temporal
+    assert "citation" in lightgbm.provenance
 
 
 def test_render_digest_markdown(tmp_path, sample_papers, fake_embedder):

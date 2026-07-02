@@ -29,6 +29,7 @@ from .config import settings
 from .embeddings import Embedder, cosine_similarity
 from .fetchers import ArxivFetcher, Fetcher, SemanticScholarFetcher, merge_dedupe
 from .intelligence import ChainBuilder, Comparator, QueryExpander, Summariser
+from .intelligence.chain_builder import build_citation_index, build_coupling_index
 from .llm import LLMProvider, get_llm
 from .models import DailyDigest, Paper, PaperSummary
 from .storage import Database, SeenMemory
@@ -57,6 +58,8 @@ class Orchestrator:
         max_compare: int = 4,
         verify_chain: bool = True,
         max_verify_edges: int = 15,
+        ground_citations: bool = True,
+        max_reference_fetches: int = 25,
         use_vector_store: bool = True,
         digest_dir: Optional[Path] = None,
     ):
@@ -83,6 +86,8 @@ class Orchestrator:
         self.max_compare = max_compare
         self.verify_chain = verify_chain
         self.max_verify_edges = max_verify_edges
+        self.ground_citations = ground_citations
+        self.max_reference_fetches = max_reference_fetches
         self.digest_dir = digest_dir or (settings.data_dir / "digests")
         self.vector_store = vector_store
         if use_vector_store and vector_store is None:
@@ -217,7 +222,13 @@ class Orchestrator:
         if len(material) < 2:
             return
         try:
-            graph = self.chain_builder.build(material)
+            # Sprint 6: ground the chain in real citations where S2 has them. Edges then
+            # follow citation arrows (not just similarity + time); falls back to
+            # similarity per-paper wherever references are missing.
+            references = self._fetch_references(material, digest)
+            citations = build_citation_index(material, references) if references else None
+            coupling = build_coupling_index(references) if references else None
+            graph = self.chain_builder.build(material, citations=citations, coupling=coupling)
             # Verify edges (relation type + explanation + confidence). Best-effort and
             # capped; skipped when no LLM is configured so chains still build offline.
             if self.verify_chain and self.llm is not None:
@@ -230,6 +241,36 @@ class Orchestrator:
             digest.main_path = self.chain_builder.main_path(graph)
         except Exception as e:  # noqa: BLE001
             digest.notes.append(f"chain build failed: {e}")
+
+    def _fetch_references(self, material: Sequence[Paper], digest: DailyDigest) -> Dict[str, list]:
+        """Fetch S2 references for the chain material (best-effort, rate-limited, capped).
+
+        Only runs when a Semantic Scholar fetcher is already configured — so offline runs
+        with injected fakes make no network calls. Each paper costs one S2 request, so the
+        cap keeps a daily run bounded.
+        """
+        if not self.ground_citations:
+            return {}
+        s2 = next((f for f in self.fetchers if isinstance(f, SemanticScholarFetcher)), None)
+        if s2 is None:
+            return {}
+        refs_by_uid: Dict[str, list] = {}
+        for p in list(material)[: self.max_reference_fetches]:
+            request_id = (p.paper_id or (f"ARXIV:{p.arxiv_id}" if p.arxiv_id else None)
+                          or (f"DOI:{p.doi}" if p.doi else None))
+            if not request_id:
+                continue
+            try:
+                refs = s2.fetch_references(request_id)
+            except Exception as e:  # noqa: BLE001 - grounding is an enrichment, never fatal
+                digest.notes.append(f"reference fetch failed for {p.uid}: {e}")
+                continue
+            if refs:
+                refs_by_uid[p.uid] = refs
+        if refs_by_uid:
+            logger.info("citation grounding: references for %d/%d chained papers",
+                        len(refs_by_uid), min(len(material), self.max_reference_fetches))
+        return refs_by_uid
 
     def _chain_material(self, papers: Sequence[Paper], new: Sequence[Paper]) -> List[Paper]:
         """New papers plus the most-cited context, capped for a readable chain."""

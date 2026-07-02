@@ -4,13 +4,13 @@
     {
       "id": "boosting",
       "name": "Gradient boosting for tabular data",
-      "why": "Client-relevant (G-Research / quant tabular ML). A textbook derivation chain.",
+      "why": "Client-relevant (G-Research / quant tabular ML). LightGBM and CatBoost are 2017 contemporaries that both improve on XGBoost (siblings, not a chain) -- encoded via explicit `parent` keys.",
       "papers": [
         {"key": "adaboost", "title": "A decision-theoretic generalization of on-line learning and an application to boosting", "year": 1997, "arxiv_id": null},
         {"key": "gbm", "title": "Greedy function approximation: A gradient boosting machine", "year": 2001, "arxiv_id": null},
         {"key": "xgboost", "title": "XGBoost: A Scalable Tree Boosting System", "year": 2016, "arxiv_id": "1603.02754"},
-        {"key": "lightgbm", "title": "LightGBM: A Highly Efficient Gradient Boosting Decision Tree", "year": 2017, "arxiv_id": null},
-        {"key": "catboost", "title": "CatBoost: unbiased boosting with categorical features", "year": 2018, "arxiv_id": null}
+        {"key": "lightgbm", "title": "LightGBM: A Highly Efficient Gradient Boosting Decision Tree", "year": 2017, "arxiv_id": null, "parent": "xgboost"},
+        {"key": "catboost", "title": "CatBoost: unbiased boosting with categorical features", "year": 2018, "arxiv_id": null, "parent": "xgboost"}
       ]
     },
     {

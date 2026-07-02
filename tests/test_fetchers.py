@@ -6,7 +6,11 @@ from datetime import date
 import requests
 
 from aria.fetchers.base import merge_dedupe
-from aria.fetchers.semantic_scholar_fetcher import SemanticScholarFetcher, _parse_date
+from aria.fetchers.semantic_scholar_fetcher import (
+    Reference,
+    SemanticScholarFetcher,
+    _parse_date,
+)
 from aria.models import Paper
 
 
@@ -58,6 +62,59 @@ def test_s2_to_paper_maps_fields():
     assert p.doi == "10.1/x"
     assert p.citation_count == 7
     assert p.published == date(2022, 3, 1)
+
+
+# --- references / citation intent ----------------------------------------- #
+def test_to_reference_maps_intent_fields():
+    row = {
+        "intents": ["methodology"],
+        "isInfluential": True,
+        "contexts": ["We build on [3] to..."],
+        "citedPaper": {"paperId": "p1", "title": "Prior Work",
+                       "externalIds": {"ArXiv": "1601.00001", "DOI": "10.1/y"}},
+    }
+    ref = SemanticScholarFetcher._to_reference(row)
+    assert ref.cited_paper_id == "p1"
+    assert ref.cited_arxiv == "1601.00001"
+    assert ref.intents == ("methodology",)
+    assert ref.is_influential is True
+    assert ref.is_substantive is True
+
+
+def test_reference_substantive_rules():
+    background = Reference(cited_paper_id="p", cited_arxiv=None, cited_doi=None,
+                           intents=("background",), is_influential=False)
+    method = Reference(cited_paper_id="p", cited_arxiv=None, cited_doi=None,
+                       intents=("background", "methodology"), is_influential=False)
+    influential = Reference(cited_paper_id="p", cited_arxiv=None, cited_doi=None,
+                            intents=(), is_influential=True)
+    assert background.is_substantive is False       # perfunctory background-only
+    assert method.is_substantive is True            # methodology intent
+    assert influential.is_substantive is True       # S2 influential flag
+
+
+def test_to_reference_skips_unkeyable_row():
+    assert SemanticScholarFetcher._to_reference({"citedPaper": {"title": "x"}}) is None
+
+
+def test_fetch_references_parses_and_degrades(monkeypatch):
+    payload = {"data": [
+        {"intents": ["background"], "isInfluential": False, "contexts": [],
+         "citedPaper": {"paperId": "a", "title": "A", "externalIds": {}}},
+        {"citedPaper": {"title": "no id"}},                       # skipped
+    ]}
+
+    class _Resp:
+        status_code = 200
+        headers: dict = {}
+        def raise_for_status(self): pass
+        def json(self): return payload
+
+    monkeypatch.setattr("aria.fetchers.semantic_scholar_fetcher.requests.get",
+                        lambda *a, **k: _Resp())
+    f = SemanticScholarFetcher(min_interval=0)
+    refs = f.fetch_references("some-id")
+    assert [r.cited_paper_id for r in refs] == ["a"]              # unkeyable row dropped
 
 
 class _FakeResp:

@@ -24,15 +24,24 @@ from typing import List, Optional
 import requests
 
 from ..config import settings
-from ..models import Paper
+from ..models import Paper, Reference
 from .base import Fetcher
 
 logger = logging.getLogger("aria.fetch.s2")
 
 _API = "https://api.semanticscholar.org/graph/v1/paper/search"
 _PAPER = "https://api.semanticscholar.org/graph/v1/paper/{id}"
+_REFERENCES = "https://api.semanticscholar.org/graph/v1/paper/{id}/references"
 _FIELDS = "title,abstract,authors,year,publicationDate,url,externalIds,citationCount"
+# For references we need the citation *intent* (S2's SciCite-trained background/method/
+# result classifier), the influential-citation flag, and the citing sentence(s) — these
+# are exactly the signals that separate a substantive citation from a perfunctory one.
+_REF_FIELDS = "intents,isInfluential,contexts,citedPaper.paperId,citedPaper.title,citedPaper.externalIds"
 _RETRYABLE = (429, 500, 502, 503, 504)
+
+# `Reference` now lives in aria.models (shared schema); re-exported here for callers/tests
+# that import it from the fetcher.
+__all__ = ["SemanticScholarFetcher", "Reference"]
 
 
 class SemanticScholarFetcher(Fetcher):
@@ -98,6 +107,45 @@ class SemanticScholarFetcher(Fetcher):
         except Exception as e:  # noqa: BLE001
             logger.warning("Could not parse S2 paper %r: %s", paper_id, e)
             return None
+
+    def fetch_references(self, paper_id: str, limit: int = 1000) -> List[Reference]:
+        """Fetch the papers `paper_id` cites, with citation intent/influence/context.
+
+        Returns [] on failure so a missing reference list never sinks chain building —
+        the chain simply falls back to similarity for that paper.
+        """
+        url = _REFERENCES.format(id=paper_id)
+        resp = self._get_with_retry(url, {"fields": _REF_FIELDS, "limit": limit}, paper_id)
+        if resp is None:
+            return []
+        rows = resp.json().get("data", []) or []
+        refs: List[Reference] = []
+        for row in rows:
+            try:
+                ref = self._to_reference(row)
+            except Exception as e:  # noqa: BLE001
+                logger.warning("Skipped an S2 reference of %r: %s", paper_id, e)
+                continue
+            if ref is not None:
+                refs.append(ref)
+        logger.info("S2: %d references parsed for %s", len(refs), paper_id)
+        return refs
+
+    @staticmethod
+    def _to_reference(row: dict) -> Optional[Reference]:
+        cited = row.get("citedPaper") or {}
+        if not cited.get("paperId") and not (cited.get("externalIds") or {}):
+            return None                       # nothing we can key on
+        ext = cited.get("externalIds") or {}
+        return Reference(
+            cited_paper_id=cited.get("paperId"),
+            cited_arxiv=ext.get("ArXiv"),
+            cited_doi=ext.get("DOI"),
+            cited_title=cited.get("title") or "",
+            intents=tuple(row.get("intents") or ()),
+            is_influential=bool(row.get("isInfluential")),
+            contexts=tuple(row.get("contexts") or ()),
+        )
 
     # ------------------------------------------------------------------ #
     def _get_with_retry(self, url: str, params: dict, ctx: str) -> Optional[requests.Response]:

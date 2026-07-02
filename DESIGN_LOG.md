@@ -638,9 +638,58 @@ Tooling: [corpus/gold_lineages.json](corpus/gold_lineages.json),
 [scripts/build_corpus.py](scripts/build_corpus.py),
 [scripts/baseline_chains.py](scripts/baseline_chains.py). 110 offline tests pass.
 
-## Next: Sprint 6 — citation grounding
+## Step 17 — Sprint 6: citation grounding + scientific embeddings
 
-Fetch S2 references (with `intents`/`isInfluential`/`contexts`) → citation-aware parent
-selection (prefer a cited predecessor, verified substantive vs perfunctory) → bibliographic
-coupling → confidence v2 → SPECTER embedding hook. Re-run this exact harness after, and
-report the before/after against the 0.55 / 0.85 baseline above.
+The substantive sprint: make an edge follow a **real citation arrow**, not just similarity +
+time. `SemanticScholarFetcher.fetch_references` pulls each paper's reference list with S2's
+own `intents` (background/methodology/result, from their SciCite-trained classifier),
+`isInfluential`, and `contexts` — so the "is this citation substantive or perfunctory?" check
+(user Decision 1) comes largely **for free**, no extra LLM call. `build_citation_index`
+matches those references back to papers in the set (by paperId/arXiv/DOI), and the builder
+prefers the **most recent cited predecessor** as parent (a paper cites its whole ancestry, so
+recency — not intent — identifies the *direct* ancestor; intent instead governs confidence).
+Cited edges carry `direction_basis="citation"` (evidenced) vs `"temporal"` (inferred).
+`build_coupling_index` adds bibliographic coupling (shared references) as corroboration, and
+confidence v2 reserves **High** for citation + LLM confirmation. All wired into the
+orchestrator behind `ground_citations` (guarded so offline tests make no network calls) and
+surfaced on the dashboard (`cited↦` vs `inferred↦`).
+
+**Design decision — recency over intent for *selection*.** First cut filtered candidates to
+*substantive* citations before choosing the most recent. This broke Mask R-CNN: it cites both
+Fast and Faster R-CNN, and if S2 tagged the Faster citation `background`, selection jumped
+back to Fast. Fix: **recency selects the parent; intent only weights confidence.** With that,
+the R-CNN lineage reconstructs perfectly.
+
+**Before/after on the gold corpus** (`scripts/baseline_chains.py`):
+
+| view | MiniLM before→after | SPECTER before→after |
+|---|---|---|
+| object_detection (exact-parent) | 0.67 → **1.00** | 0.67 → **1.00** |
+| physics (structural exact-parent) | 0.50 | **1.00** |
+| combined exact-parent | 0.60 → 0.65 | 0.55 → **0.70** |
+| combined lineage-membership | 0.85 → 0.85 | 0.80 → **0.90** |
+| combined root-accuracy | 0.88 → 0.88 | **0.12** → 0.12 |
+
+**Findings.**
+- **Citations fix what similarity can't** — the R-CNN lineage (seminal-hub + same-year
+  scramble) goes to a perfect reconstruction once edges follow citation arrows.
+- **Coverage bounds the gain.** LightGBM/CatBoost returned **0 references** from S2 (a
+  title-resolved record with no parsed reference list), so boosting stays at 0.50 — citation
+  grounding can only help where S2 has the data. Honest, and a clear argument for triangulation
+  rather than any single signal.
+- **SPECTER is a real trade-off, not a free win.** It reads hard within-domain lineages far
+  better (physics 0.50 → 1.00, humanities 0.00 → 0.50) and gives the best exact-parent with
+  citations (0.70), but at the shared 0.35 threshold it **over-connects a mixed corpus** —
+  combined root-accuracy collapses to 0.12 (nearly every founder wrongly gets a parent) because
+  SPECTER's similarity distribution sits higher. So MiniLM stays the safe default; SPECTER is a
+  benchmarked option pending **per-embedder threshold calibration** (Decision 5 → Sprint 7).
+
+Tooling/tests: `Reference` model + `fetch_references` (+ parsing tests), `build_citation_index`
+/ `build_coupling_index`, citation-aware `build()` and confidence v2 (+ tests), orchestrator
+`ground_citations` path (+ offline test), dashboard direction badge. 124 offline tests pass.
+
+## Next: Sprint 7 — validation, calibration & expert study
+
+Grow the gold set; calibrate the confidence weights and the per-embedder similarity threshold
+against it (Decision 5, now that we have data); LLM citation-intent on `contexts` for the
+`citation-weak` edges; ROUGE-L; and the 3-evaluator questionnaire tied to the tiers.

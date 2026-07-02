@@ -32,11 +32,16 @@ lifts an edge to `Medium`/`High`.
 from __future__ import annotations
 
 import logging
+from datetime import date
 from typing import Dict, List, Optional, Sequence
 
 from ..embeddings import Embedder, cosine_similarity
 from ..llm import LLMProvider
-from ..models import ChainNode, Paper, RelationVerdict
+from ..models import ChainNode, Paper, Reference, RelationVerdict
+
+# A citation graph over a *specific* paper set: citing_uid -> {cited_uid: Reference}.
+# Only intra-set citations are kept (edges to papers we don't have are irrelevant here).
+CitationIndex = Dict[str, Dict[str, Reference]]
 
 logger = logging.getLogger("aria.intel.chain")
 
@@ -81,8 +86,23 @@ class ChainBuilder:
         self.min_similarity = min_similarity
 
     # ------------------------------------------------------------------ #
-    def build(self, papers: Sequence[Paper], min_similarity: Optional[float] = None):
-        """Build an evolutionary DAG (networkx.DiGraph) over `papers`."""
+    def build(self, papers: Sequence[Paper], min_similarity: Optional[float] = None,
+              citations: Optional[CitationIndex] = None,
+              coupling: Optional[Dict[str, Dict[str, int]]] = None,
+              coupling_min: int = 3):
+        """Build an evolutionary DAG (networkx.DiGraph) over `papers`.
+
+        Without `citations` this is the honest Sprint 5 behaviour: relatedness edges with
+        temporal direction. With a `citations` index (Sprint 6), a paper is preferentially
+        linked to the earlier paper it *actually cites* — a real methodological arrow — and
+        only falls back to similarity when it cites nothing in the set. A cited edge records
+        `provenance=[...,"citation"]` and `direction_basis="citation"` (evidenced, not
+        inferred), and whether that citation is substantive (vs perfunctory background).
+
+        `coupling` (uid->uid->shared-reference count) corroborates an *uncited* edge: two
+        papers sharing >= `coupling_min` references are bibliographically coupled, which
+        lifts an otherwise similarity-only edge to Medium.
+        """
         nx = _import_networkx()
         threshold = self.min_similarity if min_similarity is None else min_similarity
 
@@ -99,32 +119,74 @@ class ChainBuilder:
         vecs = self.embedder.encode([p.embedding_text() for p in order])
 
         for i, child in enumerate(order):
-            best_parent: Optional[int] = None
-            best_sim = threshold
-            for j in range(i):  # only earlier papers may be ancestors -> acyclic
-                sim = cosine_similarity(vecs[i], vecs[j])
-                if sim >= best_sim:
-                    best_sim, best_parent = sim, j
-            if best_parent is not None:
-                parent = order[best_parent]
-                sim = round(best_sim, 4)
-                # Honest default: relatedness only, direction inferred from time.
-                graph.add_edge(parent.uid, child.uid,
-                               similarity=sim,
-                               relation="related",
-                               explanation=None,
-                               confidence=_edge_confidence(sim, None),
-                               provenance=["similarity"],
-                               direction_basis="temporal")
+            sims = {j: cosine_similarity(vecs[i], vecs[j]) for j in range(i)}
+            parent_idx, ref = self._select_parent(i, child, order, sims, threshold, citations)
+            if parent_idx is None:
+                continue
+            parent = order[parent_idx]
+            sim = round(sims[parent_idx], 4)
+            cited = ref is not None
+            substantive = ref.is_substantive if ref else False
+            shared = coupling.get(child.uid, {}).get(parent.uid, 0) if coupling else 0
+            coupled = (not cited) and shared >= coupling_min
+            provenance = ["similarity"]
+            if cited:
+                # A substantive citation is lineage evidence ("citation"); a perfunctory
+                # background mention is only a weak signal ("citation-weak") and does not,
+                # on its own, lift the edge past Candidate.
+                provenance.append("citation" if substantive else "citation-weak")
+            if coupled:
+                provenance.append("bibliographic-coupling")
+            graph.add_edge(
+                parent.uid, child.uid,
+                similarity=sim,
+                relation="related",
+                explanation=None,
+                confidence=_edge_confidence(sim, None, cited=cited,
+                                            substantive=substantive, coupled=coupled),
+                provenance=provenance,
+                direction_basis="citation" if cited else "temporal",
+                cited=cited,
+                citation_substantive=substantive if cited else None,
+                citation_intents=list(ref.intents) if ref else [],
+                shared_references=shared,
+            )
 
-        logger.info("chain: %d papers -> %d edges", len(papers), graph.number_of_edges())
+        logger.info("chain: %d papers -> %d edges (citations=%s)",
+                    len(papers), graph.number_of_edges(), citations is not None)
         return graph
 
     @staticmethod
+    def _select_parent(i, child, order, sims, threshold, citations):
+        """Pick (parent_index, Reference|None) for `child` (at position i in `order`).
+
+        If the child cites any earlier paper in the set, the parent is the *most recent*
+        such cited paper — the best proxy for the immediate ancestor it builds on (a paper
+        typically cites its whole ancestry, so recency, not intent, identifies the direct
+        predecessor). Whether that citation is substantive vs perfunctory then governs
+        *confidence*, not which edge is drawn. With no in-set citation, fall back to the
+        most-similar earlier paper above `threshold`.
+        """
+        if citations:
+            child_cites = citations.get(child.uid, {})
+            cand = [j for j in range(i) if order[j].uid in child_cites]
+            if cand:
+                parent_idx = max(cand)   # most recent cited predecessor
+                return parent_idx, child_cites[order[parent_idx].uid]
+
+        best_parent: Optional[int] = None
+        best_sim = threshold
+        for j in range(i):  # only earlier papers may be ancestors -> acyclic
+            if sims[j] >= best_sim:
+                best_sim, best_parent = sims[j], j
+        return best_parent, None
+
+    @staticmethod
     def _order_key(p: Paper):
-        # Earlier year first; within a year the more-cited paper is more foundational.
-        # Undated papers get a far-future year so they become leaves, not roots.
-        return (p.year if p.year is not None else 9999, -(p.citation_count or 0), p.uid)
+        # Earliest publication first (full date, not just year, so same-year papers keep
+        # their true order). More-cited breaks the rare exact-date tie. Undated papers get
+        # a far-future date so they become leaves, not roots.
+        return (p.published or date.max, -(p.citation_count or 0), p.uid)
 
     # ------------------------------------------------------------------ #
     def to_chain_nodes(self, graph) -> List[ChainNode]:
@@ -242,32 +304,105 @@ class ChainBuilder:
         return llm.generate_structured(prompt, RelationVerdict)
 
 
-def _edge_confidence(similarity: float, verdict: Optional[RelationVerdict]) -> float:
-    """Combine the similarity prior with the LLM verdict into a 0..1 edge confidence.
+def build_citation_index(papers: Sequence[Paper],
+                         references_by_uid: Dict[str, Sequence[Reference]]) -> CitationIndex:
+    """Reduce raw reference lists to intra-set citation edges: citing_uid -> {cited_uid: Reference}.
 
-    Heuristic v1 (documented in EVOLUTION_CHAINS.md): similarity alone is only a
-    relatedness prior, so an unverified edge is deliberately modest; an `unrelated`
-    verdict collapses it; `parallel`/`compares` are related but not clean lineage.
+    A reference resolves to a paper in our set if any of its identifiers (S2 paperId, arXiv,
+    DOI) matches that paper — so a citation is caught regardless of which id our copy is keyed
+    on. References to papers outside the set are dropped (not part of this chain).
+    """
+    id_to_uid: Dict[str, str] = {}
+    for p in papers:
+        for ident in (p.paper_id, p.arxiv_id, p.doi):
+            if ident:
+                id_to_uid[str(ident).lower()] = p.uid
+
+    index: CitationIndex = {}
+    for citing_uid, refs in references_by_uid.items():
+        cited: Dict[str, Reference] = {}
+        for ref in refs:
+            for ident in (ref.cited_paper_id, ref.cited_arxiv, ref.cited_doi):
+                if ident and str(ident).lower() in id_to_uid:
+                    cited_uid = id_to_uid[str(ident).lower()]
+                    if cited_uid != citing_uid:
+                        cited[cited_uid] = ref
+                    break
+        if cited:
+            index[citing_uid] = cited
+    return index
+
+
+def build_coupling_index(references_by_uid: Dict[str, Sequence[Reference]]
+                         ) -> Dict[str, Dict[str, int]]:
+    """Bibliographic-coupling counts: how many references each pair of papers shares.
+
+    Returns a symmetric uid->uid->count map. Two papers that cite many of the same works
+    are addressing the same problem with a shared intellectual base — corroboration for a
+    link even when neither cites the other.
+    """
+    refsets: Dict[str, set] = {}
+    for uid, refs in references_by_uid.items():
+        ids = set()
+        for r in refs:
+            key = r.cited_paper_id or r.cited_arxiv or r.cited_doi
+            if key:
+                ids.add(str(key).lower())
+        refsets[uid] = ids
+
+    uids = list(refsets)
+    coupling: Dict[str, Dict[str, int]] = {u: {} for u in uids}
+    for a in range(len(uids)):
+        for b in range(a + 1, len(uids)):
+            ua, ub = uids[a], uids[b]
+            shared = len(refsets[ua] & refsets[ub])
+            if shared:
+                coupling[ua][ub] = shared
+                coupling[ub][ua] = shared
+    return coupling
+
+
+def _edge_confidence(similarity: float, verdict: Optional[RelationVerdict],
+                     cited: bool = False, substantive: bool = False,
+                     coupled: bool = False) -> float:
+    """Combine the similarity prior, the LLM verdict, and citation grounding into a 0..1
+    edge confidence.
+
+    v2 (EVOLUTION_CHAINS.md): similarity alone is only a relatedness prior, so an unverified,
+    uncited edge is deliberately modest; an `unrelated` verdict collapses it; `parallel`/
+    `compares` are related but not clean lineage. A *substantive* citation is strong direct
+    evidence and pulls confidence up; a *perfunctory* (background-only) citation is weak
+    corroboration and lifts it only slightly.
     """
     base = max(0.0, min(1.0, similarity))
     if verdict is None:
-        return round(0.6 * base, 3)
-    if verdict.relation_type == "unrelated":
-        return round(0.15 * base, 3)
-    conf = 0.5 * base + 0.5 * max(0.0, min(1.0, verdict.confidence))
-    if verdict.relation_type in ("parallel", "compares"):
-        conf *= 0.85
+        conf = 0.6 * base
+    elif verdict.relation_type == "unrelated":
+        conf = 0.15 * base
+    else:
+        conf = 0.5 * base + 0.5 * max(0.0, min(1.0, verdict.confidence))
+        if verdict.relation_type in ("parallel", "compares"):
+            conf *= 0.85
+
+    if cited and substantive:
+        conf = 0.6 * conf + 0.4          # a vetted methodological citation is strong
+    elif cited:
+        conf = 0.8 * conf + 0.12         # perfunctory/background citation: mild lift
+    elif coupled:
+        conf = 0.85 * conf + 0.10        # shared references corroborate an uncited edge
     return round(min(1.0, conf), 3)
 
 
 def _tier(confidence: Optional[float], provenance: Sequence[str]) -> str:
-    """Map (confidence, provenance) to a tier. Similarity-only never exceeds Candidate;
-    citation/co-citation evidence (Sprint 6) is what unlocks Medium/High."""
+    """Map (confidence, provenance) to a tier. Similarity-only never exceeds Candidate.
+    `High` requires triangulation — a citation *and* LLM confirmation; a citation or a
+    coupling signal alone reaches at most Medium."""
     if confidence is None:
         return "Weak"
     has_citation = "citation" in provenance
     has_coupling = "co-citation" in provenance or "bibliographic-coupling" in provenance
-    if has_citation and confidence >= 0.60:
+    has_llm = "llm" in provenance
+    if has_citation and has_llm and confidence >= 0.60:
         return "High"
     if (has_citation or has_coupling) and confidence >= 0.45:
         return "Medium"
