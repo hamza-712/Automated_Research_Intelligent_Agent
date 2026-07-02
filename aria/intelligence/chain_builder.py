@@ -72,6 +72,20 @@ def _canonical_relation(raw: str) -> str:
     return rel if rel in RELATION_TYPES else "related"
 
 
+# Similarity floor for drawing an edge, calibrated per embedder on the known-lineage corpus
+# (scripts/calibrate.py). MiniLM's cosine similarities are well-separated, so an absolute
+# floor works — 0.40 maximised edge-F1 without over-connecting founders. Models whose
+# similarity distribution is high and narrow (e.g. SPECTER) are *not* threshold-friendly and
+# fall back to the conservative default pending a rank-based linkage rule (future work).
+DEFAULT_MIN_SIMILARITY = 0.35
+_CALIBRATED_MIN_SIMILARITY = {"all-MiniLM-L6-v2": 0.40}
+
+
+def _calibrated_threshold(embedder) -> float:
+    name = (getattr(embedder, "model_name", "") or "").split("/")[-1]
+    return _CALIBRATED_MIN_SIMILARITY.get(name, DEFAULT_MIN_SIMILARITY)
+
+
 def _import_networkx():
     try:
         import networkx as nx  # type: ignore
@@ -81,9 +95,12 @@ def _import_networkx():
 
 
 class ChainBuilder:
-    def __init__(self, embedder: Optional[Embedder] = None, min_similarity: float = 0.35):
-        self.embedder = embedder or Embedder()
-        self.min_similarity = min_similarity
+    def __init__(self, embedder: Optional[Embedder] = None,
+                 min_similarity: Optional[float] = None):
+        self.embedder = embedder if embedder is not None else Embedder()
+        # None -> the per-embedder calibrated floor (0.40 for the default MiniLM).
+        self.min_similarity = (_calibrated_threshold(self.embedder)
+                               if min_similarity is None else min_similarity)
 
     # ------------------------------------------------------------------ #
     def build(self, papers: Sequence[Paper], min_similarity: Optional[float] = None,
@@ -160,26 +177,38 @@ class ChainBuilder:
     def _select_parent(i, child, order, sims, threshold, citations):
         """Pick (parent_index, Reference|None) for `child` (at position i in `order`).
 
-        If the child cites any earlier paper in the set, the parent is the *most recent*
-        such cited paper — the best proxy for the immediate ancestor it builds on (a paper
-        typically cites its whole ancestry, so recency, not intent, identifies the direct
-        predecessor). Whether that citation is substantive vs perfunctory then governs
-        *confidence*, not which edge is drawn. With no in-set citation, fall back to the
-        most-similar earlier paper above `threshold`.
-        """
-        if citations:
-            child_cites = citations.get(child.uid, {})
-            cand = [j for j in range(i) if order[j].uid in child_cites]
-            if cand:
-                parent_idx = max(cand)   # most recent cited predecessor
-                return parent_idx, child_cites[order[parent_idx].uid]
+        Design: citations **ground** and **rescue**, they do not **override**.
+          1. Pick the most-similar earlier paper above the floor (the structural choice). If
+             that paper is also cited by the child, the edge is marked citation-grounded.
+          2. Only if *nothing* clears the floor but the child cites an earlier paper do we
+             link the most-similar cited predecessor — a rescue of a link similarity missed.
 
-        best_parent: Optional[int] = None
+        We deliberately do **not** let a citation move the parent away from the similarity
+        choice. An earlier version did (prefer the most-recent / any cited predecessor); on a
+        corpus with *branching* lineages that regressed accuracy — a paper cites siblings and
+        the shared ancestor alike, so overriding collapses a tree into a chain. Recency suits
+        linear lineages, similarity suits branching ones, and no mechanical rule tells them
+        apart; that needs claim/intent-level reasoning (Deep Search, future work). See
+        DESIGN_LOG Step 18. So here citations add *evidence and confidence*, not a re-ordering
+        of the similarity neighbourhood.
+        """
+        child_cites = citations.get(child.uid, {}) if citations else {}
+
+        best_j: Optional[int] = None
         best_sim = threshold
         for j in range(i):  # only earlier papers may be ancestors -> acyclic
             if sims[j] >= best_sim:
-                best_sim, best_parent = sims[j], j
-        return best_parent, None
+                best_sim, best_j = sims[j], j
+        if best_j is not None:
+            return best_j, child_cites.get(order[best_j].uid)  # grounded iff that pick is cited
+
+        # Rescue: nothing above the floor, but the child cites an earlier paper -> link the
+        # most-similar cited predecessor (recover a link the similarity floor hid).
+        cited = [j for j in range(i) if order[j].uid in child_cites]
+        if cited:
+            j = max(cited, key=lambda k: sims[k])
+            return j, child_cites[order[j].uid]
+        return None, None
 
     @staticmethod
     def _order_key(p: Paper):

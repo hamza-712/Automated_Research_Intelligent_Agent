@@ -138,23 +138,37 @@ Ground edges in real citation data and stronger representations.
 them, degrading gracefully to similarity where it doesn't. Full before/after in DESIGN_LOG
 Step 17.
 
-### Sprint 7 — Validation, citation-intent & expert study *(Option C — rigour)*
-Prove reliability rather than assert it.
+> **Superseded by Sprint 7 (Step 18).** These gains were measured on the 3 *linear* CS
+> lineages. On the enlarged 9-lineage corpus, which includes *branching* lineages, the
+> citation-*override* rule regressed (0.69 → 0.50) by collapsing sibling trees into chains, and
+> was replaced by **grounding + rescue**: citations certify/rescue the similarity pick but never
+> move it. Net accuracy then equals structural; citations' value is *evidence + confidence*, not
+> better selection. Reliable direction is a claim-reasoning problem (Deep Search).
 
-- **Known-lineage benchmark**: a small hand-labelled gold set (e.g. AdaBoost → Gradient
-  Boosting → XGBoost → LightGBM → CatBoost; word2vec → GloVe → BERT). Measure whether ARIA
-  reconstructs the edges; report **edge precision/recall and direction accuracy, broken down
-  by provenance tier**.
-- **Evaluation harness extensions** (`evaluation.py`): chain precision/recall vs gold;
-  type-accuracy vs a small labelled set; swap summary metric to **ROUGE-L** (proposal-aligned).
-- **Citation-intent classification** *(stretch)*: classify the citing sentence
-  (background / method-use / comparison) — LLM-based first, SciCite/SciBERT if time allows —
-  to downgrade perfunctory citations.
-- **Expert questionnaire** (proposal's 3-evaluator study): Likert instrument on summary
-  quality, chain usefulness, and confidence-tier trust; tie ratings back to tiers.
+### Sprint 7 — Validation, calibration & expert study *(Option C — rigour)* ✅ done
+Prove reliability rather than assert it — and correct Sprint 6 where the evidence demanded it.
 
-*Outcome:* defensible, reportable evidence that the chains are reliable — and a clear,
-honest account of where they are not.
+- **Known-lineage benchmark** ✅: grown to **9 lineages / 36 papers** (CS + physics/biology/
+  law/religion/humanities + optimizers + GANs). `evaluate_chain_vs_gold` reports exact-parent,
+  lineage-membership, edge P/R/F1 and root accuracy; the branching lineages are what exposed
+  the citation-override regression → the **grounding + rescue** correction (see §4 Sprint 6 note
+  and DESIGN_LOG Step 18).
+- **Threshold calibration** ✅ (`scripts/calibrate.py`): per-embedder sweep. **MiniLM → 0.40**
+  (now the calibrated default); **SPECTER has no workable absolute threshold** (over-connects at
+  every value — needs rank-based linkage, future work).
+- **Tier reliability** ✅ (`evaluate_tier_reliability`): Weak 0.56 < Candidate/Medium ~0.80 —
+  tiers separate Weak from the rest; Medium vs Candidate needs the LLM **High** tier + weight
+  recalibration (future).
+- **ROUGE-L** ✅ (`rougeL`, order-sensitive) alongside ROUGE-1.
+- **3-evaluator questionnaire** ✅ (`aria/questionnaire.py`): Likert sheet over summaries + edges,
+  inter-rater agreement, and **tier-trust** (does human trust track our tiers?); an LLM stand-in
+  can act as one rater. Human study is the remaining write-up task.
+- **Citation-intent on `contexts`** *(deferred)* → folded into Deep Search Level 1/2
+  (`DEEP_SEARCH.md`), since reliable direction needs claim-level reasoning, not just intent labels.
+
+*Outcome:* defensible, reportable evidence — including the honest finding that citations *ground*
+rather than *reorder* chains, and that some reliability (direction, Medium/Candidate separation)
+is genuinely future work, not yet achieved.
 
 ---
 

@@ -688,8 +688,64 @@ Tooling/tests: `Reference` model + `fetch_references` (+ parsing tests), `build_
 / `build_coupling_index`, citation-aware `build()` and confidence v2 (+ tests), orchestrator
 `ground_citations` path (+ offline test), dashboard direction badge. 124 offline tests pass.
 
-## Next: Sprint 7 — validation, calibration & expert study
+> **Correction (see Step 18).** The "most recent cited predecessor" selection above and the
+> "0.67 → 1.00" detection numbers were measured on the 3-CS-lineage corpus, all of which are
+> *linear*. Growing the gold set to 9 lineages added *branching* ones (Adam→{AdamW,RAdam},
+> GAN→{DCGAN,WGAN}), where a paper cites siblings and the shared ancestor alike — and the
+> recency/override rule **collapsed those trees into chains**, dropping combined exact-parent
+> to 0.50. Step 18 replaces override with **grounding + rescue** (citations certify/rescue the
+> similarity pick but never move it). Read Step 18 as the corrected account.
 
-Grow the gold set; calibrate the confidence weights and the per-embedder similarity threshold
-against it (Decision 5, now that we have data); LLM citation-intent on `contexts` for the
-`citation-weak` edges; ROUGE-L; and the 3-evaluator questionnaire tied to the tiers.
+## Step 18 — Sprint 7: validation, calibration & the honest correction
+
+Sprint 7 grew the gold set to **9 lineages / 36 papers** (adding optimizers and GANs — both
+arXiv-indexed with rich references) and used it to *test* Sprint 6 rather than trust it. That
+test overturned a headline.
+
+**The correction: citations ground, they do not override.** On the enlarged corpus the
+"prefer the cited predecessor" rule **regressed** — combined exact-parent 0.69 (structural) →
+0.50 (override). Diagnosis: branching lineages. WGAN cites both GAN (its true ancestor) and
+DCGAN (a sibling); any rule that moves the parent onto a cited paper collapses the tree into a
+chain. Recency suits *linear* lineages, similarity suits *branching* ones, and **no mechanical
+rule tells them apart** — that needs claim/intent-level reasoning (the Deep Search future
+work). So `_select_parent` was rewritten to **grounding + rescue**: take the most-similar
+earlier paper (the structural choice); if it is also cited, mark the edge citation-grounded;
+only if *nothing* clears the floor but a citation exists do we rescue the link. Result: cited
+accuracy now **equals** structural (0.69) with **no regression**, and ~1/3 of edges carry real
+citation evidence. The honest takeaway — *citations do not improve which parent similarity
+picks (similarity already finds the neighbourhood); their value is evidence, calibrated
+confidence, and rescue.* Reliable **direction** remains a claim-reasoning problem.
+
+**Threshold calibration** (`scripts/calibrate.py`, per embedder, edge-F1 primary):
+- **MiniLM → 0.40** (edge-F1 0.72, root-accuracy 0.90) — a data-backed bump from the arbitrary
+  0.35, now the calibrated default via `_CALIBRATED_MIN_SIMILARITY`.
+- **SPECTER → no good threshold.** Its cosine similarities are high and narrow, so root-accuracy
+  stays 0.10–0.20 across the *entire* 0.20–0.65 sweep — an absolute floor cannot separate
+  within- from cross-lineage. SPECTER needs a rank/nearest-neighbour linkage rule (future work);
+  until then MiniLM stays the default.
+
+**Tier reliability** (`evaluate_tier_reliability`, cited, thr 0.40): Weak **0.56** <
+Candidate **0.83** / Medium **0.80**. The tiers separate Weak from the rest, but Medium and
+Candidate are not yet distinguished — expected, since **High** needs the LLM verification that
+the offline harness doesn't run, and the confidence *weights* are still uncalibrated. Honest
+partial result; weight recalibration and the High tier are report/future items.
+
+**Also shipped:** ROUGE-L (`rougeL`, LCS-based, order-sensitive — the proposal's metric) added
+alongside ROUGE-1 in `SummaryEval`; and the **3-evaluator questionnaire** (`aria/questionnaire.py`):
+`build_rating_sheet` turns a digest into per-summary and per-edge Likert items, `llm_rate_sheet`
+lets a local-Gemma stand-in act as one rater, and `aggregate_ratings` reports per-dimension
+means, **inter-rater agreement** (fraction of rater-pairs within one point), and **tier trust**
+(mean edge plausibility by confidence tier — does human trust track our tiers?). This closes the
+loop with `evaluate_tier_reliability`: one asks if a tier predicts *gold correctness*, the other
+if it predicts *human trust*.
+
+Tooling/tests: `rougeL`, `evaluate_tier_reliability`, `scripts/calibrate.py`,
+`scripts/corpus_lib.py`, per-embedder calibrated threshold, grounding+rescue `_select_parent`,
+`aria/questionnaire.py` (+ `SummaryRating`/`EdgeRating`). 135 offline tests pass.
+
+## Next: the write-up
+
+Core engineering for the dissertation is done (Sprints 1–7). Remaining: the 8000-word report +
+reflective portfolio, running the *human* 3-evaluator study with the questionnaire harness, and
+the proposal-alignment odds and ends (dashboard task-submission / HTMX). Deep Search (claim-level
+derivation) is documented as future work in `DEEP_SEARCH.md`.

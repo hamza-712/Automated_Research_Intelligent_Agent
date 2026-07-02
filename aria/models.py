@@ -147,6 +147,23 @@ class ChainNode(BaseModel):
     direction_basis: str = "temporal"            # "temporal" (inferred) | "citation"
 
 
+class SummaryRating(BaseModel):
+    """One evaluator's Likert scores (1–5) for a paper's critical summary (Module 19).
+
+    Flat by design so an LLM evaluator can fill it via `generate_structured`."""
+    faithfulness: int = 3      # does the summary reflect the paper without hallucinating?
+    coverage: int = 3          # are the critical dimensions actually covered?
+    usefulness: int = 3        # would this help a researcher triage the paper?
+    comment: str = ""
+
+
+class EdgeRating(BaseModel):
+    """One evaluator's Likert scores (1–5) for a single research-chain edge (Module 19)."""
+    lineage_plausible: int = 3     # is the claimed parent→child link believable?
+    explanation_quality: int = 3   # is the 'what changed' explanation accurate/useful?
+    comment: str = ""
+
+
 class ComparisonResult(BaseModel):
     """Output of the comparative-analysis framework (Module 10).
 

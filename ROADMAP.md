@@ -56,7 +56,8 @@ analysis framework. The LLM is a tool called inside your logic, not the project.
 | – | known-lineage gold corpus + `evaluate_chain_vs_gold` | – | ✅ Phase 0 |
 | 16 | citation grounding (S2 references + intent) + bibliographic coupling | 1/3 | ✅ Sprint 6 |
 | 17 | SPECTER scientific embeddings (config hook + benchmarked) | 4 | ✅ Sprint 6 |
-| 18 | chain validation (gold lineages) + LLM citation-intent + expert study | – | 🔭 Sprint 7 |
+| 18 | gold-lineage validation, threshold calibration, ROUGE-L | – | ✅ Sprint 7 |
+| 19 | evaluator questionnaire (3-rater study harness) | – | ✅ Sprint 7 |
 
 Phase 2 (Sprints 5–7) design: see **`EVOLUTION_CHAINS.md`**.
 
@@ -115,10 +116,17 @@ hard within-domain lineages better (physics 0.50 → 1.00) but over-connects acr
 the shared 0.35 threshold (root-accuracy collapse) — so MiniLM stays the safe default and
 per-embedder threshold calibration is deferred to Sprint 7. See DESIGN_LOG Step 17.
 
-**Sprint 7 — Validation, citation-intent & expert study** *(rigour)*
-A **known-lineage gold set** (e.g. AdaBoost→GBM→XGBoost→LightGBM→CatBoost) to measure edge
-precision/recall by provenance tier; ROUGE-L; optional citation-intent classification; and
-the proposal's 3-evaluator questionnaire tied to the confidence tiers.
+**Sprint 7 — Validation, calibration & expert study** ✅ *done*
+Grew the gold set to **9 lineages / 36 papers** and used it to *test* Sprint 6 — which
+overturned a headline. On the enlarged (now including *branching*) corpus, letting citations
+**override** the parent regressed accuracy (0.69 → 0.50): a paper cites siblings and its
+ancestor alike, so override collapses trees into chains. Rule corrected to **grounding +
+rescue** (citations certify/rescue the similarity pick, never move it) → cited accuracy equals
+structural (0.69) with no regression; reliable *direction* is deferred to Deep Search.
+Calibrated the per-embedder similarity threshold (**MiniLM → 0.40**; **SPECTER has no workable
+threshold** — over-connects at every value). Added **ROUGE-L**, a **tier-reliability** metric
+(Weak 0.56 < Candidate/Medium ~0.80), and the proposal's **3-evaluator questionnaire** harness.
+See DESIGN_LOG Step 18.
 
 *Parallel alignment track:* add the **Dataset** summary dimension (six, not five),
 ROUGE-L, and dashboard **task-submission** (+ optional HTMX) to match the proposal.

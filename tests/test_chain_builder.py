@@ -14,7 +14,9 @@ pytest.importorskip("networkx")
 import networkx as nx  # noqa: E402
 
 from aria.intelligence.chain_builder import (  # noqa: E402
+    DEFAULT_MIN_SIMILARITY,
     ChainBuilder,
+    _calibrated_threshold,
     _canonical_relation,
     _edge_confidence,
     _tier,
@@ -189,27 +191,38 @@ def test_build_citation_index_matches_by_any_identifier():
     assert list(idx[papers[1].uid]) == [papers[0].uid]      # outsider dropped
 
 
-def test_citation_overrides_similarity_for_parent():
+def test_citation_grounds_the_similarity_pick():
     papers = _seq_papers()                      # Method 1..4, each most similar to k-1
     cb = ChainBuilder(embedder=SeqEmbedder(), min_similarity=0.5)
-    # Method 4 cites Method 1 (substantive) even though it is most *similar* to Method 3.
-    idx = build_citation_index(papers, {papers[3].uid: [_ref("id1", is_influential=True)]})
+    # Method 4's similarity parent is Method 3; a citation to Method 3 *grounds* that edge.
+    idx = build_citation_index(papers, {papers[3].uid: [_ref("id3", is_influential=True)]})
     node = {n.title: n for n in cb.to_chain_nodes(cb.build(papers, citations=idx))}["Method 4"]
-    assert node.parent_uid == papers[0].uid                 # citation won, not similarity
-    assert "citation" in node.provenance
-    assert node.direction_basis == "citation"               # evidenced, not inferred
+    assert node.parent_uid == papers[2].uid                 # still Method 3 (similarity)
+    assert "citation" in node.provenance                    # but now evidenced
+    assert node.direction_basis == "citation"
 
 
-def test_citation_parent_is_most_recent_predecessor():
+def test_citation_does_not_override_a_more_similar_uncited_paper():
     papers = _seq_papers()
     cb = ChainBuilder(embedder=SeqEmbedder(), min_similarity=0.5)
-    # Method 4 cites Method 1 and Method 3 -> the most-recent cited predecessor (3) wins,
-    # regardless of intent (a paper cites its whole ancestry; recency marks the direct one).
-    refs = {papers[3].uid: [_ref("id1", intents=("methodology",)),
-                            _ref("id3", intents=("background",))]}
-    idx = build_citation_index(papers, refs)
+    # Method 4 cites Method 1, but is far more *similar* to Method 3 -> similarity wins
+    # (citation grounds/rescues, it does not drag the parent onto an older cited paper).
+    idx = build_citation_index(papers, {papers[3].uid: [_ref("id1", is_influential=True)]})
     node = {n.title: n for n in cb.to_chain_nodes(cb.build(papers, citations=idx))}["Method 4"]
-    assert node.parent_uid == papers[2].uid                 # Method 3, most recent cited
+    assert node.parent_uid == papers[2].uid                 # Method 3, uncited
+    assert node.direction_basis == "temporal"               # not citation-grounded
+
+
+def test_citation_rescues_link_below_similarity_floor():
+    papers = _seq_papers()
+    # Floor so high nothing links structurally; a citation recovers the (Method 4 -> its most
+    # similar cited predecessor, Method 3) edge that similarity alone would have dropped.
+    cb = ChainBuilder(embedder=SeqEmbedder(), min_similarity=0.999)
+    idx = build_citation_index(papers, {papers[3].uid: [_ref("id3", is_influential=True),
+                                                        _ref("id1")]})
+    node = {n.title: n for n in cb.to_chain_nodes(cb.build(papers, citations=idx))}["Method 4"]
+    assert node.parent_uid == papers[2].uid                 # rescued to most-similar cited
+    assert "citation" in node.provenance
 
 
 def test_substantive_citation_lifts_confidence_over_perfunctory():
@@ -247,6 +260,20 @@ def test_edge_confidence_citation_semantics():
 def test_tier_high_requires_citation_and_llm():
     assert _tier(0.7, ["similarity", "citation"]) == "Medium"          # citation alone
     assert _tier(0.7, ["similarity", "citation", "llm"]) == "High"     # + LLM confirmation
+
+
+class _NamedEmbedder(SeqEmbedder):
+    def __init__(self, name):
+        self.model_name = name
+
+
+def test_calibrated_threshold_per_embedder():
+    assert _calibrated_threshold(_NamedEmbedder("sentence-transformers/all-MiniLM-L6-v2")) == 0.40
+    assert _calibrated_threshold(_NamedEmbedder("allenai/specter")) == DEFAULT_MIN_SIMILARITY
+    # ChainBuilder adopts the calibrated floor when none is given explicitly.
+    assert ChainBuilder(embedder=_NamedEmbedder("x/all-MiniLM-L6-v2")).min_similarity == 0.40
+    assert ChainBuilder(embedder=_NamedEmbedder("x/other"),
+                        min_similarity=0.7).min_similarity == 0.7   # explicit wins
 
 
 def test_build_coupling_index_counts_shared_refs():

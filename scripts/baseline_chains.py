@@ -26,61 +26,12 @@ sys.path.insert(0, str(REPO))
 from aria.config import settings                       # noqa: E402
 from aria.embeddings import Embedder                   # noqa: E402
 from aria.evaluation import evaluate_chain_vs_gold     # noqa: E402
-from aria.intelligence.chain_builder import (          # noqa: E402
-    ChainBuilder, build_citation_index, build_coupling_index,
+from aria.intelligence.chain_builder import ChainBuilder  # noqa: E402
+from corpus_lib import (                               # noqa: E402
+    CORPUS, citation_and_coupling, gold_maps, load_papers, load_references,
 )
-from aria.models import Paper, Reference               # noqa: E402
 
-CORPUS = settings.data_dir / "corpus"
-GOLD = REPO / "corpus" / "gold_lineages.json"
 MIN_SIM = 0.35
-
-
-def _load_papers():
-    records = json.loads((CORPUS / "papers.json").read_text(encoding="utf-8"))
-    return {r["key"]: Paper(**r["paper"]) for r in records}
-
-
-def _load_references():
-    path = CORPUS / "references.json"
-    if not path.exists():
-        return {}
-    raw = json.loads(path.read_text(encoding="utf-8"))
-    out = {}
-    for uid, refs in raw.items():
-        out[uid] = [Reference(
-            cited_paper_id=r.get("cited_paper_id"), cited_arxiv=r.get("cited_arxiv"),
-            cited_doi=r.get("cited_doi"), cited_title=r.get("cited_title", ""),
-            intents=tuple(r.get("intents") or ()), is_influential=bool(r.get("is_influential")),
-            contexts=tuple(r.get("contexts") or ()),
-        ) for r in refs]
-    return out
-
-
-def _gold_maps(papers):
-    """gold_parent (uid->parent_uid) + lineage_of (uid->lineage) + ordered keys per lineage.
-
-    Honours an explicit `parent` key on a paper spec (for sibling/non-linear lineages);
-    otherwise the parent is the previous *resolved* paper in the list.
-    """
-    gold = json.loads(GOLD.read_text(encoding="utf-8"))
-    gold_parent, lineage_of, by_lineage = {}, {}, {}
-    for lin in gold["lineages"]:
-        prev_uid, keys = None, []
-        for spec in lin["papers"]:
-            key = spec["key"]
-            if key not in papers:
-                continue
-            uid = papers[key].uid
-            if spec.get("parent"):
-                gold_parent[uid] = papers[spec["parent"]].uid if spec["parent"] in papers else None
-            else:
-                gold_parent[uid] = prev_uid
-            lineage_of[uid] = lin["id"]
-            prev_uid = uid
-            keys.append(key)
-        by_lineage[lin["id"]] = keys
-    return gold_parent, lineage_of, by_lineage
 
 
 def _fmt(ev) -> str:
@@ -97,13 +48,12 @@ def main() -> int:
         print("No cached corpus. Run scripts/build_corpus.py first.")
         return 1
 
-    papers = _load_papers()
-    references = _load_references()
-    gold_parent, lineage_of, by_lineage = _gold_maps(papers)
+    papers = load_papers()
+    references = load_references()
+    gold_parent, lineage_of, by_lineage = gold_maps(papers)
     builder = ChainBuilder(embedder=Embedder(model_name=args.embedder), min_similarity=MIN_SIM)
 
-    citations = build_citation_index(list(papers.values()), references)
-    coupling = build_coupling_index(references)
+    citations, coupling = citation_and_coupling(papers, references)
     n_cited_edges = sum(len(v) for v in citations.values())
 
     out = [f"# Chain reconstruction: before vs after (Sprint 6)\n",

@@ -49,12 +49,42 @@ def rouge1(candidate: str, reference: str) -> Dict[str, float]:
     return {"precision": precision, "recall": recall, "f1": f1}
 
 
+def _lcs_length(a: Sequence[str], b: Sequence[str]) -> int:
+    """Length of the longest common subsequence of two token lists (DP, O(len a * len b))."""
+    if not a or not b:
+        return 0
+    prev = [0] * (len(b) + 1)
+    for x in a:
+        curr = [0] * (len(b) + 1)
+        for j, y in enumerate(b, 1):
+            curr[j] = prev[j - 1] + 1 if x == y else max(prev[j], curr[j - 1])
+        prev = curr
+    return prev[-1]
+
+
+def rougeL(candidate: str, reference: str) -> Dict[str, float]:
+    """ROUGE-L: precision/recall/F1 from the longest common *subsequence* of the tokens.
+
+    The proposal specifies ROUGE-L; unlike ROUGE-1 it rewards preserved word *order*, so it
+    is a slightly stricter proxy for faithfulness (paraphrase that keeps the source's flow
+    scores higher than a bag-of-words match)."""
+    cand, ref = _tokens(candidate), _tokens(reference)
+    if not cand or not ref:
+        return {"precision": 0.0, "recall": 0.0, "f1": 0.0}
+    lcs = _lcs_length(cand, ref)
+    precision = lcs / len(cand)
+    recall = lcs / len(ref)
+    f1 = 0.0 if precision + recall == 0 else 2 * precision * recall / (precision + recall)
+    return {"precision": precision, "recall": recall, "f1": f1}
+
+
 # --------------------------------------------------------------------------- #
 @dataclass
 class SummaryEval:
     n: int
-    dimension_coverage: float      # mean fraction of the 5 dimensions filled
-    abstract_overlap: float        # mean ROUGE-1 F1 vs the source abstract
+    dimension_coverage: float          # mean fraction of the 6 dimensions filled
+    abstract_overlap: float            # mean ROUGE-1 F1 vs the source abstract
+    abstract_overlap_rougeL: float     # mean ROUGE-L F1 (order-sensitive, proposal metric)
     avg_words_per_dimension: float
 
 
@@ -120,6 +150,31 @@ def evaluate_chain_vs_gold(chain: Sequence[ChainNode],
     )
 
 
+def evaluate_tier_reliability(chain: Sequence[ChainNode],
+                              gold_parent: Dict[str, Optional[str]]
+                              ) -> Dict[str, Dict[str, float]]:
+    """Per-confidence-tier precision of the *drawn* edges against the gold lineage.
+
+    For every edge the chain draws whose child is in the gold set, an edge is 'correct' iff it
+    points to the gold parent (an edge drawn from a gold *root* is always wrong). Grouping by
+    tier answers the calibration question the confidence scores exist to answer: does **High**
+    really beat **Medium** beats **Candidate**? A tier system that doesn't separate correct
+    from incorrect edges is decoration, not evidence.
+    """
+    buckets: Dict[str, List[int]] = {}
+    for node in chain:
+        if node.parent_uid is None or node.paper_uid not in gold_parent:
+            continue
+        tier = node.confidence_tier or "Weak"
+        correct = int(gold_parent[node.paper_uid] == node.parent_uid)
+        buckets.setdefault(tier, []).append(correct)
+
+    return {
+        tier: {"n": len(hits), "correct": sum(hits), "precision": _mean(hits)}
+        for tier, hits in buckets.items()
+    }
+
+
 @dataclass
 class ChainEval:
     n_nodes: int
@@ -136,6 +191,7 @@ def evaluate_summaries(papers: Sequence[Paper],
     by_uid = {p.uid: p for p in papers}
     coverage: List[float] = []
     overlap: List[float] = []
+    overlap_l: List[float] = []
     words: List[float] = []
 
     for uid, summary in summaries.items():
@@ -149,11 +205,13 @@ def evaluate_summaries(papers: Sequence[Paper],
         paper = by_uid.get(uid)
         if paper and paper.abstract.strip():
             overlap.append(rouge1(text, paper.abstract)["f1"])
+            overlap_l.append(rougeL(text, paper.abstract)["f1"])
 
     return SummaryEval(
         n=len(summaries),
         dimension_coverage=_mean(coverage),
         abstract_overlap=_mean(overlap),
+        abstract_overlap_rougeL=_mean(overlap_l),
         avg_words_per_dimension=_mean(words),
     )
 

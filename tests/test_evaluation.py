@@ -5,7 +5,9 @@ from aria.evaluation import (
     evaluate_chain_vs_gold,
     evaluate_digest,
     evaluate_summaries,
+    evaluate_tier_reliability,
     rouge1,
+    rougeL,
 )
 from aria.models import ChainNode, DailyDigest, PaperSummary
 
@@ -30,6 +32,21 @@ def test_rouge1_empty_is_zero():
     assert rouge1("", "anything")["f1"] == 0.0
 
 
+# --- rougeL ---------------------------------------------------------------- #
+def test_rougeL_identical_is_one():
+    assert rougeL("alpha beta gamma", "alpha beta gamma")["f1"] == 1.0
+
+
+def test_rougeL_rewards_word_order():
+    # Same unigrams, reversed order: ROUGE-1 is perfect but ROUGE-L is not.
+    assert rouge1("a b c d", "d c b a")["f1"] == 1.0
+    assert rougeL("a b c d", "d c b a")["f1"] < 1.0        # LCS length 1 of 4
+
+
+def test_rougeL_empty_is_zero():
+    assert rougeL("", "anything")["f1"] == 0.0
+
+
 # --- summaries ------------------------------------------------------------- #
 def test_evaluate_summaries_full_coverage(sample_papers):
     p = sample_papers[0]
@@ -37,6 +54,8 @@ def test_evaluate_summaries_full_coverage(sample_papers):
     assert ev.n == 1
     assert ev.dimension_coverage == 1.0
     assert 0.0 < ev.abstract_overlap <= 1.0      # shares words with the abstract
+    assert 0.0 < ev.abstract_overlap_rougeL <= 1.0
+    assert ev.abstract_overlap_rougeL <= ev.abstract_overlap  # LCS <= unigram overlap
     assert ev.avg_words_per_dimension > 0
 
 
@@ -123,6 +142,21 @@ def test_gold_ignores_unresolved_papers():
     ev = evaluate_chain_vs_gold(_nodes({"a": None, "b": "a"}), _GOLD_PARENT, _LINEAGE_OF)
     assert ev.n_scored == 2
     assert ev.parent_accuracy == 1.0
+
+
+def test_tier_reliability_separates_correct_from_wrong():
+    gold = {"a": None, "b": "a", "c": "b", "d": "c", "e": None}
+    chain = [
+        ChainNode(paper_uid="a", title="A"),
+        ChainNode(paper_uid="b", title="B", parent_uid="a", confidence_tier="High"),       # correct
+        ChainNode(paper_uid="c", title="C", parent_uid="b", confidence_tier="High"),       # correct
+        ChainNode(paper_uid="d", title="D", parent_uid="a", confidence_tier="Candidate"),  # wrong parent
+        ChainNode(paper_uid="e", title="E", parent_uid="a", confidence_tier="Weak"),       # should be root
+    ]
+    rel = evaluate_tier_reliability(chain, gold)
+    assert rel["High"] == {"n": 2, "correct": 2, "precision": 1.0}
+    assert rel["Candidate"]["precision"] == 0.0
+    assert rel["Weak"]["precision"] == 0.0             # edge off a gold root is wrong
 
 
 # --- digest roll-up -------------------------------------------------------- #

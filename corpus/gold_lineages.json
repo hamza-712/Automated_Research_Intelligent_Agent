@@ -86,6 +86,28 @@
         {"key": "firth_synopsis", "title": "A synopsis of linguistic theory 1930-1955", "year": 1957, "arxiv_id": null, "authors": ["Firth"]},
         {"key": "lsa", "title": "Indexing by Latent Semantic Analysis", "year": 1990, "arxiv_id": null, "authors": ["Deerwester", "Dumais", "Landauer"]}
       ]
+    },
+    {
+      "id": "optimizers",
+      "name": "Adaptive gradient optimizers",
+      "why": "Deep-learning training lineage; AdamW and RAdam are sibling fixes to Adam (explicit `parent` keys). arXiv-indexed -> good S2 reference coverage for citation grounding.",
+      "papers": [
+        {"key": "adagrad", "title": "Adaptive Subgradient Methods for Online Learning and Stochastic Optimization", "year": 2011, "arxiv_id": null, "authors": ["Duchi", "Hazan", "Singer"]},
+        {"key": "adam", "title": "Adam: A Method for Stochastic Optimization", "year": 2014, "arxiv_id": "1412.6980", "parent": "adagrad"},
+        {"key": "adamw", "title": "Decoupled Weight Decay Regularization", "year": 2017, "arxiv_id": "1711.05101", "parent": "adam"},
+        {"key": "radam", "title": "On the Variance of the Adaptive Learning Rate and Beyond", "year": 2019, "arxiv_id": "1908.03265", "parent": "adam"}
+      ]
+    },
+    {
+      "id": "gans",
+      "name": "Generative adversarial networks",
+      "why": "A well-known generative-modelling lineage; DCGAN and WGAN both descend from the original GAN (siblings via explicit `parent`), StyleGAN from DCGAN. All arXiv -> rich references.",
+      "papers": [
+        {"key": "gan", "title": "Generative Adversarial Nets", "year": 2014, "arxiv_id": "1406.2661"},
+        {"key": "dcgan", "title": "Unsupervised Representation Learning with Deep Convolutional Generative Adversarial Networks", "year": 2015, "arxiv_id": "1511.06434", "parent": "gan"},
+        {"key": "wgan", "title": "Wasserstein GAN", "year": 2017, "arxiv_id": "1701.07875", "parent": "gan"},
+        {"key": "stylegan", "title": "A Style-Based Generator Architecture for Generative Adversarial Networks", "year": 2018, "arxiv_id": "1812.04948", "parent": "dcgan"}
+      ]
     }
   ]
 }
