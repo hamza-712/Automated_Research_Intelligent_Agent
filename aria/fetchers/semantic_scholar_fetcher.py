@@ -1,0 +1,151 @@
+"""Module 3b — Semantic Scholar fetcher.
+
+Uses the free Graph API. Works without a key (lower rate limit); pass one via
+SEMANTIC_SCHOLAR_API_KEY in .env to raise the limit. Semantic Scholar adds
+citation counts, which we later use both for ranking and for chain building.
+
+Rate limiting: the *unauthenticated* endpoint shares a small global pool and 429s
+readily — especially once the orchestrator fans a query expansion out to many
+queries. So requests retry with exponential backoff and honour the server's
+`Retry-After` header. After the retry budget is spent the fetcher degrades
+gracefully (returns []) rather than sinking the daily run; an API key (when one is
+configured) both raises the limit and makes these retries rarely necessary.
+"""
+
+from __future__ import annotations
+
+import logging
+import random
+import threading
+import time
+from datetime import date
+from typing import List, Optional
+
+import requests
+
+from ..config import settings
+from ..models import Paper
+from .base import Fetcher
+
+logger = logging.getLogger("aria.fetch.s2")
+
+_API = "https://api.semanticscholar.org/graph/v1/paper/search"
+_FIELDS = "title,abstract,authors,year,publicationDate,url,externalIds,citationCount"
+_RETRYABLE = (429, 500, 502, 503, 504)
+
+
+class SemanticScholarFetcher(Fetcher):
+    name = "semantic_scholar"
+
+    # The 1 req/sec limit is cumulative across the whole key, so the pacing clock is
+    # shared by every fetcher instance in the process, not per-instance.
+    _rate_lock = threading.Lock()
+    _last_request_ts: float = 0.0
+
+    def __init__(self, timeout: int = 20, max_retries: int = 3, backoff_base: float = 1.5,
+                 min_interval: Optional[float] = None):
+        self.timeout = timeout
+        self.max_retries = max_retries
+        self.backoff_base = backoff_base  # seconds; grows as base * 2**attempt
+        self.min_interval = settings.s2_min_interval if min_interval is None else min_interval
+        self.headers = {}
+        if settings.semantic_scholar_api_key:
+            self.headers["x-api-key"] = settings.semantic_scholar_api_key
+
+    @classmethod
+    def _rate_limit(cls, min_interval: float) -> None:
+        """Block until at least `min_interval`s have passed since the last request."""
+        if min_interval <= 0:
+            return
+        with cls._rate_lock:
+            wait = cls._last_request_ts + min_interval - time.monotonic()
+            if wait > 0:
+                time.sleep(wait)
+            cls._last_request_ts = time.monotonic()
+
+    def fetch(self, query: str, max_results: int = 5) -> List[Paper]:
+        params = {"query": query, "limit": max_results, "fields": _FIELDS}
+        resp = self._get_with_retry(params, query)
+        if resp is None:
+            return []
+
+        data = resp.json().get("data", []) or []
+        papers: List[Paper] = []
+        for item in data:
+            try:
+                papers.append(self._to_paper(item))
+            except Exception as e:  # noqa: BLE001
+                logger.warning("Skipped an S2 record: %s", e)
+
+        logger.info("Semantic Scholar returned %d papers for %r", len(papers), query)
+        return papers
+
+    # ------------------------------------------------------------------ #
+    def _get_with_retry(self, params: dict, query: str) -> Optional[requests.Response]:
+        """GET with exponential backoff on rate-limit/5xx. Returns None on give-up."""
+        for attempt in range(self.max_retries + 1):
+            try:
+                self._rate_limit(self.min_interval)  # stay under 1 req/sec
+                resp = requests.get(_API, params=params, headers=self.headers,
+                                    timeout=self.timeout)
+                if resp.status_code in _RETRYABLE and attempt < self.max_retries:
+                    wait = self._retry_wait(resp, attempt)
+                    logger.info("S2 %s for %r — retrying in %.1fs (attempt %d/%d)",
+                                resp.status_code, query, wait, attempt + 1, self.max_retries)
+                    time.sleep(wait)
+                    continue
+                resp.raise_for_status()
+                return resp
+            except requests.RequestException as e:
+                # Connection-level error: retry a couple of times, then give up.
+                if attempt < self.max_retries:
+                    wait = self.backoff_base * (2 ** attempt)
+                    logger.info("S2 request error for %r (%s) — retrying in %.1fs",
+                                query, e, wait)
+                    time.sleep(wait)
+                    continue
+                logger.warning("Semantic Scholar request failed for %r: %s", query, e)
+                return None
+        return None
+
+    def _retry_wait(self, resp: requests.Response, attempt: int) -> float:
+        """Backoff seconds: honour Retry-After if present, else exponential + jitter."""
+        retry_after = resp.headers.get("Retry-After")
+        if retry_after:
+            try:
+                return float(retry_after)
+            except ValueError:
+                pass
+        return self.backoff_base * (2 ** attempt) + random.uniform(0, 0.5)
+
+    # ------------------------------------------------------------------ #
+    @staticmethod
+    def _to_paper(item: dict) -> Paper:
+        ext = item.get("externalIds") or {}
+        return Paper(
+            title=item.get("title") or "",
+            authors=[a.get("name", "") for a in (item.get("authors") or [])],
+            abstract=item.get("abstract") or "",
+            url=item.get("url") or "",
+            source="semantic_scholar",
+            published=_parse_date(item.get("publicationDate"), item.get("year")),
+            arxiv_id=ext.get("ArXiv"),
+            doi=ext.get("DOI"),
+            paper_id=item.get("paperId"),
+            citation_count=item.get("citationCount"),
+        )
+
+
+def _parse_date(pub_date: Optional[str], year: Optional[int]) -> Optional[date]:
+    if pub_date:
+        try:
+            y, m, d = (int(x) for x in pub_date.split("-"))
+            return date(y, m, d)
+        except (ValueError, AttributeError):
+            pass
+    if year:
+        try:
+            return date(int(year), 1, 1)
+        except (ValueError, TypeError):
+            pass
+    return None

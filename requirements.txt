@@ -1,0 +1,20 @@
+# --- Core ---
+google-genai>=0.3.0        # Gemini API (primary LLM)
+requests>=2.31.0           # Semantic Scholar + Ollama HTTP
+arxiv>=2.1.0               # arXiv fetcher
+pydantic>=2.5.0            # data validation / structured outputs
+python-dotenv>=1.0.0       # load .env
+
+# --- Intelligence / storage (Sprint 2) ---
+sentence-transformers>=2.6.0   # local embeddings on the P2000
+chromadb>=0.4.24               # local vector store on D drive
+
+# --- Sprint 3 ---
+networkx>=3.2                  # research-chain graph
+
+# --- Sprint 4 (interface) ---
+fastapi>=0.110.0               # read-only dashboard over the daily digests
+uvicorn>=0.29.0                # ASGI server: `uvicorn aria.api:app`
+
+# --- Dev / testing ---
+pytest>=8.0.0

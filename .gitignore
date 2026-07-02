@@ -1,0 +1,22 @@
+# Secrets
+.env
+
+# Data / models (keep on D drive, never in git)
+aria_data/
+*.sqlite3
+*.db
+seen_papers.json
+chroma/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# Logs
+*.log
+
+CLAUDE.md
