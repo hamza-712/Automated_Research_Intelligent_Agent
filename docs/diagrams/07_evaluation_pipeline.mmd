@@ -1,0 +1,69 @@
+%% ARIA — Evaluation & validation pipeline (matches aria/evaluation.py + scripts/)
+%% Render: mmdc -i 07_evaluation_pipeline.mmd -o 07_evaluation_pipeline.svg
+
+graph TD
+    GOLD["Gold corpus<br/>9 lineages · 36 papers<br/>corpus/gold_lineages.json"]
+    GOLD --> RESOLVE["Resolve via Semantic Scholar<br/>author-gated title match<br/>+ cache references"]
+    RESOLVE --> BUILD["Build chains<br/>MiniLM τ=0.40<br/>+ citation grounding"]
+
+    %% Track A — chain accuracy vs gold
+    BUILD --> CHAINEVAL["evaluate_chain_vs_gold"]
+    CHAINEVAL --> M_PARENT["exact-parent<br/>accuracy"]
+    CHAINEVAL --> M_LIN["lineage-membership<br/>accuracy"]
+    CHAINEVAL --> M_EDGE["edge<br/>P / R / F1"]
+    CHAINEVAL --> M_ROOT["root<br/>accuracy"]
+
+    %% Track B — confidence-tier calibration
+    BUILD --> TIEREVAL["evaluate_tier_reliability"]
+    TIEREVAL --> M_TIER["precision by tier<br/>Weak 0.56 &lt; Cand/Med ~0.80"]
+
+    %% Track C — threshold calibration
+    BUILD --> CALIB["calibrate.py<br/>threshold sweep / embedder"]
+    CALIB --> C_MINI["MiniLM → 0.40<br/>(edge-F1 max)"]
+    CALIB --> C_SPEC["SPECTER → no workable τ<br/>(over-connects at all τ)"]
+
+    %% Track D — summary faithfulness (separate from chains)
+    SUMM["Critical summaries<br/>6 dimensions"] --> SUMMEVAL["evaluate_summaries"]
+    SUMMEVAL --> R1["ROUGE-1<br/>vs abstract"]
+    SUMMEVAL --> RL["ROUGE-L<br/>vs abstract"]
+    SUMMEVAL --> COV["dimension<br/>coverage"]
+
+    %% Track E — 3-evaluator study
+    BUILD --> SHEET["build_rating_sheet<br/>per summary + per edge"]
+    SUMM --> SHEET
+    SHEET --> RATERS["3 evaluators<br/>(or Gemma stand-in rater)"]
+    RATERS --> AGG["aggregate_ratings"]
+    AGG --> A_MEAN["per-dimension<br/>means"]
+    AGG --> A_IRR["inter-rater agreement<br/>(within 1 Likert point)"]
+    AGG --> A_TRUST["tier trust<br/>plausibility by tier"]
+
+    %% Aggregate into the report
+    M_PARENT --> REPORT
+    M_LIN --> REPORT
+    M_EDGE --> REPORT
+    M_ROOT --> REPORT
+    M_TIER --> REPORT
+    C_MINI --> REPORT
+    C_SPEC --> REPORT
+    R1 --> REPORT
+    RL --> REPORT
+    COV --> REPORT
+    A_MEAN --> REPORT
+    A_IRR --> REPORT
+    A_TRUST --> REPORT
+    REPORT["Report tables<br/>DESIGN_LOG Steps 16–18"]
+
+    %% Styling
+    classDef gold fill:#ffd700,stroke:#e6a700,color:#332600,stroke-width:2px
+    classDef extract fill:#e8f4f8,stroke:#0066cc,color:#003366,stroke-width:2px
+    classDef metric fill:#fff4e6,stroke:#ff8800,color:#663300,stroke-width:2px
+    classDef eval fill:#f0e8ff,stroke:#7722ff,color:#330066,stroke-width:2px
+    classDef human fill:#e8ffe8,stroke:#00aa00,color:#003300,stroke-width:2px
+    classDef final fill:#ffe8e8,stroke:#cc0000,color:#660000,stroke-width:2px
+
+    class GOLD gold
+    class RESOLVE,BUILD,SUMM extract
+    class CHAINEVAL,TIEREVAL,CALIB,SUMMEVAL eval
+    class M_PARENT,M_LIN,M_EDGE,M_ROOT,M_TIER,C_MINI,C_SPEC,R1,RL,COV metric
+    class SHEET,RATERS,AGG,A_MEAN,A_IRR,A_TRUST human
+    class REPORT final

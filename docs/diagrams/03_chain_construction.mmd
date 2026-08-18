@@ -1,0 +1,85 @@
+%% ARIA — Evolution Chain Construction & Citation Grounding
+%% Render: mmdc -i 03_chain_construction.mmd -o 03_chain_construction.svg
+
+flowchart LR
+    subgraph DATA["Input Signals"]
+        EMBS["Embeddings<br/>similarity scores"]
+        TIME["Publication<br/>timestamps"]
+        CITE["Citation<br/>graph + intent"]
+        CO_CITE["Bibliographic<br/>coupling"]
+    end
+
+    subgraph FILTER["Edge Construction"]
+        SIM_THRESHOLD["Pick parent by<br/>similarity ≥ τ"]
+        TIME_DIR["Orient by time<br/>older→newer"]
+        CITATION_AWARE["Citation grounding<br/>certify + rescue<br/>(not re-order)"]
+        BUILD_DAG["Build NetworkX<br/>DAG"]
+    end
+
+    subgraph VERIFY["Verification & Grounding"]
+        LLM_TYPE["LLM Types Edge<br/>relation_type"]
+        EXPLAIN["Ground Explanation<br/>cite context if avail"]
+        CONFIDENCE["Compute Confidence<br/>High/Medium/Candidate"]
+        PROVENANCE["Tag Provenance<br/>similarity · citation ·<br/>coupling · llm"]
+    end
+
+    subgraph RESULT["Edge Schema"]
+        EDGE["RelationVerdict<br/>· extends<br/>· improves<br/>· applies<br/>· parallel<br/>· contradicts"]
+        EXPLAIN_OUT["Explanation<br/>grounded 1-liner"]
+        CONF_TIER["Confidence<br/>+ tier"]
+        EVIDENCE["Evidence<br/>provenance"]
+    end
+
+    subgraph RENDER["Output"]
+        CHAIN_VIS["Evolution Chain<br/>nodes + typed edges"]
+        DASH["Dashboard<br/>render"]
+        JSON_OUT["JSON export<br/>for report"]
+    end
+
+    DATA --> FILTER
+    
+    FILTER --> SIM_THRESHOLD
+    FILTER --> TIME_DIR
+    FILTER --> CITATION_AWARE
+    SIM_THRESHOLD --> BUILD_DAG
+    TIME_DIR --> BUILD_DAG
+    CITATION_AWARE --> BUILD_DAG
+
+    BUILD_DAG --> VERIFY
+
+    VERIFY --> LLM_TYPE
+    VERIFY --> EXPLAIN
+    VERIFY --> CONFIDENCE
+    VERIFY --> PROVENANCE
+
+    LLM_TYPE --> RESULT
+    EXPLAIN --> RESULT
+    CONFIDENCE --> RESULT
+    PROVENANCE --> RESULT
+
+    RESULT --> EDGE
+    RESULT --> EXPLAIN_OUT
+    RESULT --> CONF_TIER
+    RESULT --> EVIDENCE
+
+    EDGE --> RENDER
+    EXPLAIN_OUT --> RENDER
+    CONF_TIER --> RENDER
+    EVIDENCE --> RENDER
+
+    RENDER --> CHAIN_VIS
+    RENDER --> DASH
+    RENDER --> JSON_OUT
+
+    %% Styling
+    classDef input fill:#e8f4f8,stroke:#0066cc,color:#003366,stroke-width:2px
+    classDef filter fill:#fff4e6,stroke:#ff8800,color:#663300,stroke-width:2px
+    classDef verify fill:#f0e8ff,stroke:#7722ff,color:#330066,stroke-width:2px
+    classDef result fill:#e8ffe8,stroke:#00aa00,color:#003300,stroke-width:2px
+    classDef render fill:#ffe8f0,stroke:#cc0066,color:#660033,stroke-width:2px
+
+    class EMBS,TIME,CITE,CO_CITE,DATA input
+    class SIM_THRESHOLD,TIME_DIR,CITATION_AWARE,BUILD_DAG,FILTER filter
+    class LLM_TYPE,EXPLAIN,CONFIDENCE,PROVENANCE,VERIFY verify
+    class EDGE,EXPLAIN_OUT,CONF_TIER,EVIDENCE,RESULT result
+    class CHAIN_VIS,DASH,JSON_OUT,RENDER render

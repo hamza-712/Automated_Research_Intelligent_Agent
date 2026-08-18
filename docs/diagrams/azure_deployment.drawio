@@ -1,0 +1,144 @@
+<mxfile host="65bd71144e">
+    <diagram id="azure_deployment" name="Azure Deployment">
+        <mxGraphModel dx="254" dy="296" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1560" pageHeight="760" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="t_title" value="ARIA — Azure Cloud Deployment Architecture" style="text;html=1;align=center;fontSize=22;fontStyle=1;" parent="1" vertex="1">
+                    <mxGeometry x="470" y="22" width="640" height="32" as="geometry"/>
+                </mxCell>
+                <mxCell id="lg_azure" value="" style="shape=image;html=1;imageAspect=1;aspect=fixed;verticalAlign=top;image=data:image/svg+xml,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyB3aWR0aD0iMjU2cHgiIGhlaWdodD0iMjQycHgiIHZpZXdCb3g9IjAgMCAyNTYgMjQyIiB2ZXJzaW9uPSIxLjEiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgeG1sbnM6eGxpbms9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGxpbmsiIHByZXNlcnZlQXNwZWN0UmF0aW89InhNaWRZTWlkIj4KICAgIDx0aXRsZT5BenVyZTwvdGl0bGU+CiAgICA8ZGVmcz4KICAgICAgICA8bGluZWFyR3JhZGllbnQgeDE9IjU4Ljk3MTczODklIiB5MT0iNy40MTE0NzI0JSIgeDI9IjM3LjE5MDUxOTYlIiB5Mj0iMTAzLjc2MTgyJSIgaWQ9IkF6dXJlLWxpbmVhckdyYWRpZW50LTEiPgogICAgICAgICAgICA8c3RvcCBzdG9wLWNvbG9yPSIjMTE0QThCIiBvZmZzZXQ9IjAlIj48L3N0b3A+CiAgICAgICAgICAgIDxzdG9wIHN0b3AtY29sb3I9IiMwNjY5QkMiIG9mZnNldD0iMTAwJSI+PC9zdG9wPgogICAgICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICAgICAgPGxpbmVhckdyYWRpZW50IHgxPSI1OS43MTg4NDQ3JSIgeTE9IjUyLjMxMjcyODklIiB4Mj0iNTIuNjkxNDMzMiUiIHkyPSI1NC44NjM2NTU2JSIgaWQ9IkF6dXJlLWxpbmVhckdyYWRpZW50LTIiPgogICAgICAgICAgICA8c3RvcCBzdG9wLWNvbG9yPSIjMDAwMDAwIiBzdG9wLW9wYWNpdHk9IjAuMyIgb2Zmc2V0PSIwJSI+PC9zdG9wPgogICAgICAgICAgICA8c3RvcCBzdG9wLWNvbG9yPSIjMDAwMDAwIiBzdG9wLW9wYWNpdHk9IjAuMiIgb2Zmc2V0PSI3LjElIj48L3N0b3A+CiAgICAgICAgICAgIDxzdG9wIHN0b3AtY29sb3I9IiMwMDAwMDAiIHN0b3Atb3BhY2l0eT0iMC4xIiBvZmZzZXQ9IjMyLjElIj48L3N0b3A+CiAgICAgICAgICAgIDxzdG9wIHN0b3AtY29sb3I9IiMwMDAwMDAiIHN0b3Atb3BhY2l0eT0iMC4wNSIgb2Zmc2V0PSI2Mi4zJSI+PC9zdG9wPgogICAgICAgICAgICA8c3RvcCBzdG9wLWNvbG9yPSIjMDAwMDAwIiBzdG9wLW9wYWNpdHk9IjAiIG9mZnNldD0iMTAwJSI+PC9zdG9wPgogICAgICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICAgICAgPGxpbmVhckdyYWRpZW50IHgxPSIzNy4yNzg5Mzk5JSIgeTE9IjQuNjAwMDU3ODklIiB4Mj0iNjIuNDczMzkwNCUiIHkyPSI5OS45Nzk0OTYzJSIgaWQ9IkF6dXJlLWxpbmVhckdyYWRpZW50LTMiPgogICAgICAgICAgICA8c3RvcCBzdG9wLWNvbG9yPSIjM0NDQkY0IiBvZmZzZXQ9IjAlIj48L3N0b3A+CiAgICAgICAgICAgIDxzdG9wIHN0b3AtY29sb3I9IiMyODkyREYiIG9mZnNldD0iMTAwJSI+PC9zdG9wPgogICAgICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8L2RlZnM+CiAgICA8Zz4KCQkJCTxwYXRoIGQ9Ik04NS4zNDMyNTM2LDAuMDAyOTA5MzEyMjUgTDE2MS4wOTU5MjYsMC4wMDI5MDkzMTIyNSBMODIuNDU3MjE1OCwyMzMuMDAwOTk5IEM4MC43OTk5NTA2LDIzNy45MTAyNjYgNzYuMTk2MzQwOSwyNDEuMjE2ODk3IDcxLjAxNDg5MDgsMjQxLjIxNjg5NyBMMTIuMDYwNTg3NCwyNDEuMjE2ODk3IEM4LjE3NjMxNzA4LDI0MS4yMTY4OTcgNC41Mjk2MzQ2NSwyMzkuMzQ2Nzc3IDIuMjYzOTg5NTYsMjM2LjE5MTcxNiBDLTAuMDAxNjU1NTQxMzYsMjMzLjAzNjY1NSAtMC42MDg4NDU3MDUsMjI4Ljk4MzQyOCAwLjYzMjgwODg5NiwyMjUuMzAyOTU5IEw3My44OTgwMTkyLDguMjE4ODA3MSBDNzUuNTU0NjI0MiwzLjMwNzM3NzQyIDgwLjE1OTk2NDksMCA4NS4zNDMyNTM2LDAgTDg1LjM0MzI1MzYsMC4wMDI5MDkzMTIyNSBaIiBmaWxsPSJ1cmwoI0F6dXJlLWxpbmVhckdyYWRpZW50LTEpIj48L3BhdGg+CgkJCQk8cGF0aCBkPSJNMTk1LjQyMjkwMSwxNTYuMjgyNDMyIEw3NS4yOTczOTg0LDE1Ni4yODI0MzIgQzczLjAxMTkyMzEsMTU2LjI3OTkwOCA3MC45NTc3MzA0LDE1Ny42NzYyODcgNzAuMTE5MjM4MywxNTkuODAyMzk1IEM2OS4yODA3NDYxLDE2MS45Mjg1MDMgNjkuODI4Nzk0NiwxNjQuMzUxMTUxIDcxLjUwMDc0NTksMTY1LjkwOTM0OSBMMTQ4LjY5MDYxOCwyMzcuOTU1NTU4IEMxNTAuOTM3OTk4LDI0MC4wNTE5NzcgMTUzLjg5NzEzOCwyNDEuMjE2ODk3IDE1Ni45NzA1MjEsMjQxLjIxNjg5NyBMMjI0Ljk5MDI0MSwyNDEuMjE2ODk3IEwxOTUuNDIyOTAxLDE1Ni4yODI0MzIgWiIgZmlsbD0iIzAwNzhENCI+PC9wYXRoPgoJCQkJPHBhdGggZD0iTTg1LjM0MzI1MzYsMC4wMDI4MjAyNjgzMSBDODAuMDk4MjIyMywtMC4wMTcyMTg1NjUgNzUuNDQ5OTAzMSwzLjM3Njc3MzU4IDczLjg3MTgzNTQsOC4zNzg4MTkyNyBMMC43MjI5OTc1NzYsMjI1LjEwNTEyNiBDLTAuNjAyNjM1Njg3LDIyOC44MDAxODMgLTAuMDQ0MzU2MjYxMSwyMzIuOTA5NDMxIDIuMjE5MDQ2ODUsMjM2LjExNjg4NCBDNC40ODI0NDk5NiwyMzkuMzI0MzM3IDguMTY2OTUxNTQsMjQxLjIyNzUwNSAxMi4wOTI1ODk4LDI0MS4yMTY5NDEgTDcyLjU2ODQ2MzUsMjQxLjIxNjk0MSBDNzcuMTU0MDM5LDI0MC4zOTc1ODYgODAuOTQ0MTAyNywyMzcuMTc0MzY0IDgyLjQ4OTIxODMsMjMyLjc3OTg5MSBMOTcuMDc2NTA5OSwxODkuNzg4OTg0IEwxNDkuMTgyMjkyLDIzOC4zODkwNDYgQzE1MS4zNjU4MTQsMjQwLjE5NTE0NyAxNTQuMTA0OTI4LDI0MS4xOTM4MDMgMTU2LjkzODUxOSwyNDEuMjE2OTQxIEwyMjQuNzA1MTI5LDI0MS4yMTY5NDEgTDE5NC45ODM1OTUsMTU2LjI4MjQzNSBMMTA4LjM0MTM2NywxNTYuMzAyOCBMMTYxLjM2OTQwMSwwLjAwMjgyMDI2ODMxIEw4NS4zNDMyNTM2LDAuMDAyODIwMjY4MzEgWiIgZmlsbD0idXJsKCNBenVyZS1saW5lYXJHcmFkaWVudC0yKSI+PC9wYXRoPgoJCQkJPHBhdGggZD0iTTE4Mi4wOTgyNTEsOC4yMDcxNjk4NSBDMTgwLjQ0Mzk4NSwzLjMwMzY1MTc3IDE3NS44NDU1MTcsMC4wMDI5MDkzMTIyNSAxNzAuNjcwNDcyLDAuMDAyOTA5MzEyMjUgTDg2LjI0NTE0MDQsMC4wMDI5MDkzMTIyNSBDOTEuNDE5ODk2NiwwLjAwMjkwOTMxMjI1IDk2LjAxNzg5NTYsMy4zMDQyMTE2MiA5Ny42NzI5MTg5LDguMjA3MTY5ODUgTDE3MC45NDEwMzksMjI1LjMwMDA1IEMxNzIuMTgzNjMsMjI4Ljk4MTE5MSAxNzEuNTc2OTk2LDIzMy4wMzU1MDEgMTY5LjMxMTM1MSwyMzYuMTkxNzE2IEMxNjcuMDQ1NzA1LDIzOS4zNDc5MyAxNjMuMzk4NDY3LDI0MS4yMTk4MDYgMTU5LjUxMzI2LDI0MS4yMTk4MDYgTDI0My45NDE1MDEsMjQxLjIxOTgwNiBDMjQ3LjgyNjE5NiwyNDEuMjE5ODA2IDI1MS40NzI1NjYsMjM5LjM0NjYwNSAyNTMuNzM3NTMxLDIzNi4xOTA1MzQgQzI1Ni4wMDI0OTYsMjMzLjAzNDQ2NCAyNTYuNjA4Nzk4LDIyOC45ODA3MDUgMjU1LjM2NjM3MSwyMjUuMzAwMDUgTDE4Mi4wOTgyNTEsOC4yMDcxNjk4NSBaIiBmaWxsPSJ1cmwoI0F6dXJlLWxpbmVhckdyYWRpZW50LTMpIj48L3BhdGg+CgkJPC9nPgo8L3N2Zz4K" parent="1" vertex="1">
+                    <mxGeometry x="430" y="20" width="34" height="34" as="geometry"/>
+                </mxCell>
+                <mxCell id="t_sub" value="Daily literature-monitoring agent · designed target deployment on Azure (Azure for Students subscription)" style="text;html=1;align=center;fontColor=#555555;fontSize=12;" parent="1" vertex="1">
+                    <mxGeometry x="360" y="56" width="760" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="extp" value="External to Azure" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;dashPattern=6 5;fillColor=#fafafa;strokeColor=#999999;verticalAlign=top;fontStyle=1;fontSize=12;arcSize=4;fontColor=#555555;" parent="1" vertex="1">
+                    <mxGeometry x="30" y="140" width="285" height="400" as="geometry"/>
+                </mxCell>
+                <mxCell id="researcher" value="Researcher" style="shape=umlActor;whiteSpace=wrap;html=1;verticalLabelPosition=bottom;verticalAlign=top;fillColor=#ffffff;strokeColor=#888888;fontSize=11;" parent="1" vertex="1">
+                    <mxGeometry x="130" y="172" width="40" height="56" as="geometry"/>
+                </mxCell>
+                <mxCell id="ext_hdr" value="Third-party APIs (HTTPS egress)" style="text;html=1;align=left;fontSize=10;fontColor=#666666;fontStyle=2;" parent="1" vertex="1">
+                    <mxGeometry x="46" y="262" width="260" height="18" as="geometry"/>
+                </mxCell>
+                <mxCell id="gemini" value="&lt;b&gt;Google Gemini 2.5 Flash&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#5a5a5a&quot; style=&quot;font-size:9px&quot;&gt;primary LLM · REST API&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#888888;fontSize=11;arcSize=8;verticalAlign=middle;" parent="1" vertex="1">
+                    <mxGeometry x="46" y="284" width="253" height="46" as="geometry"/>
+                </mxCell>
+                <mxCell id="arxiv" value="&lt;b&gt;arXiv&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#5a5a5a&quot; style=&quot;font-size:9px&quot;&gt;papers API&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#888888;fontSize=11;arcSize=8;verticalAlign=middle;" parent="1" vertex="1">
+                    <mxGeometry x="46" y="338" width="121" height="44" as="geometry"/>
+                </mxCell>
+                <mxCell id="s2" value="&lt;b&gt;Semantic Scholar&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#5a5a5a&quot; style=&quot;font-size:9px&quot;&gt;references API&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#888888;fontSize=11;arcSize=8;verticalAlign=middle;" parent="1" vertex="1">
+                    <mxGeometry x="178" y="338" width="121" height="44" as="geometry"/>
+                </mxCell>
+                <mxCell id="github" value="&lt;b&gt;GitHub&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#5a5a5a&quot; style=&quot;font-size:9px&quot;&gt;source · Actions CI/CD&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eaeaea;strokeColor=#605e5c;fontSize=11;arcSize=8;verticalAlign=middle;" parent="1" vertex="1">
+                    <mxGeometry x="46" y="396" width="253" height="48" as="geometry"/>
+                </mxCell>
+                <mxCell id="sub" value="Azure Subscription · Azure for Students          Resource Group: rg-aria" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;dashPattern=8 6;fillColor=#f3f9ff;strokeColor=#0078D4;verticalAlign=top;fontStyle=1;fontSize=13;arcSize=2;fontColor=#004578;" parent="1" vertex="1">
+                    <mxGeometry x="340" y="116" width="1200" height="604" as="geometry"/>
+                </mxCell>
+                <mxCell id="cae" value="Container Apps Environment (VNet-integrated)" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;dashPattern=6 5;fillColor=#e6f2fb;strokeColor=#0063B1;verticalAlign=top;fontStyle=1;fontSize=12;arcSize=3;fontColor=#004578;" parent="1" vertex="1">
+                    <mxGeometry x="366" y="176" width="548" height="402" as="geometry"/>
+                </mxCell>
+                <mxCell id="job" value="&lt;b&gt;aria-daily-job&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#5a5a5a&quot; style=&quot;font-size:9px&quot;&gt;Container Apps Job · daily cron 06:00 UTC — the orchestrator pipeline (expand → fetch → ingest → summarise → chain → compare → digest)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#deecf9;strokeColor=#0078D4;fontSize=11;arcSize=8;verticalAlign=middle;" parent="1" vertex="1">
+                    <mxGeometry x="392" y="232" width="496" height="78" as="geometry"/>
+                </mxCell>
+                <mxCell id="dash" value="&lt;b&gt;aria-dashboard&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#5a5a5a&quot; style=&quot;font-size:9px&quot;&gt;Container App · HTTPS ingress · FastAPI&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#deecf9;strokeColor=#0078D4;fontSize=11;arcSize=8;verticalAlign=middle;" parent="1" vertex="1">
+                    <mxGeometry x="392" y="336" width="236" height="66" as="geometry"/>
+                </mxCell>
+                <mxCell id="gemma" value="&lt;b&gt;gemma-fallback&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#5a5a5a&quot; style=&quot;font-size:9px&quot;&gt;Container App · GPU (NC-T4) · Ollama&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#deecf9;strokeColor=#0078D4;fontSize=11;arcSize=8;verticalAlign=middle;" parent="1" vertex="1">
+                    <mxGeometry x="652" y="336" width="236" height="66" as="geometry"/>
+                </mxCell>
+                <mxCell id="cae_note" value="all containers pull images from ACR ↓" style="text;html=1;align=left;fontSize=9;fontColor=#777777;" parent="1" vertex="1">
+                    <mxGeometry x="392" y="430" width="300" height="16" as="geometry"/>
+                </mxCell>
+                <mxCell id="acr" value="&lt;b&gt;Azure Container Registry&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#5a5a5a&quot; style=&quot;font-size:9px&quot;&gt;aria container image&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eaeaea;strokeColor=#605e5c;fontSize=11;arcSize=8;verticalAlign=middle;" parent="1" vertex="1">
+                    <mxGeometry x="366" y="616" width="250" height="62" as="geometry"/>
+                </mxCell>
+                <mxCell id="kv" value="&lt;b&gt;Azure Key Vault&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#5a5a5a&quot; style=&quot;font-size:9px&quot;&gt;GEMINI_API_KEY · SEMANTIC_SCHOLAR key&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fde7d9;strokeColor=#D83B01;fontSize=11;arcSize=8;verticalAlign=middle;" parent="1" vertex="1">
+                    <mxGeometry x="980" y="190" width="250" height="60" as="geometry"/>
+                </mxCell>
+                <mxCell id="mi" value="&lt;b&gt;Managed Identity&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#5a5a5a&quot; style=&quot;font-size:9px&quot;&gt;secretless access to Key Vault + Storage&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fde7d9;strokeColor=#D83B01;fontSize=11;arcSize=8;verticalAlign=middle;" parent="1" vertex="1">
+                    <mxGeometry x="980" y="264" width="250" height="46" as="geometry"/>
+                </mxCell>
+                <mxCell id="files" value="&lt;b&gt;Azure Files (persistent volume)&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#5a5a5a&quot; style=&quot;font-size:9px&quot;&gt;aria_data: SQLite · ChromaDB · seen-memory&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d6f0ec;strokeColor=#008272;fontSize=11;arcSize=8;verticalAlign=middle;" parent="1" vertex="1">
+                    <mxGeometry x="980" y="330" width="250" height="70" as="geometry"/>
+                </mxCell>
+                <mxCell id="blob" value="&lt;b&gt;Azure Blob Storage&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#5a5a5a&quot; style=&quot;font-size:9px&quot;&gt;digests/ — daily JSON output&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d6f0ec;strokeColor=#008272;fontSize=11;arcSize=8;verticalAlign=middle;" parent="1" vertex="1">
+                    <mxGeometry x="980" y="416" width="250" height="58" as="geometry"/>
+                </mxCell>
+                <mxCell id="data_note" value="scale-up path → Azure Database for PostgreSQL · Azure AI Search (managed vector store)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fbfbe6;strokeColor=#c9b458;fontSize=9;fontColor=#6a5d00;align=center;dashed=1;dashPattern=3 3;" parent="1" vertex="1">
+                    <mxGeometry x="980" y="490" width="250" height="52" as="geometry"/>
+                </mxCell>
+                <mxCell id="obs" value="Observability" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;dashPattern=6 5;fillColor=#f5eefb;strokeColor=#5C2D91;verticalAlign=top;fontStyle=1;fontSize=12;arcSize=4;fontColor=#3d1d61;" parent="1" vertex="1">
+                    <mxGeometry x="1258" y="182" width="272" height="232" as="geometry"/>
+                </mxCell>
+                <mxCell id="mon" value="&lt;b&gt;Azure Monitor&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#5a5a5a&quot; style=&quot;font-size:9px&quot;&gt;metrics · alerts&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eadcf3;strokeColor=#5C2D91;fontSize=11;arcSize=8;verticalAlign=middle;" parent="1" vertex="1">
+                    <mxGeometry x="1272" y="220" width="244" height="52" as="geometry"/>
+                </mxCell>
+                <mxCell id="appins" value="&lt;b&gt;Application Insights&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#5a5a5a&quot; style=&quot;font-size:9px&quot;&gt;distributed traces · logs&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eadcf3;strokeColor=#5C2D91;fontSize=11;arcSize=8;verticalAlign=middle;" parent="1" vertex="1">
+                    <mxGeometry x="1272" y="280" width="244" height="52" as="geometry"/>
+                </mxCell>
+                <mxCell id="logaw" value="&lt;b&gt;Log Analytics&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#5a5a5a&quot; style=&quot;font-size:9px&quot;&gt;workspace · KQL queries&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eadcf3;strokeColor=#5C2D91;fontSize=11;arcSize=8;verticalAlign=middle;" parent="1" vertex="1">
+                    <mxGeometry x="1272" y="340" width="244" height="52" as="geometry"/>
+                </mxCell>
+                <mxCell id="legend" value="Legend&#xa;&lt;font color=&quot;#0078D4&quot;&gt;■&lt;/font&gt; Compute (Container Apps)   &lt;font color=&quot;#008272&quot;&gt;■&lt;/font&gt; Data / Storage&#xa;&lt;font color=&quot;#D83B01&quot;&gt;■&lt;/font&gt; Security   &lt;font color=&quot;#5C2D91&quot;&gt;■&lt;/font&gt; Observability   &lt;font color=&quot;#605e5c&quot;&gt;■&lt;/font&gt; DevOps&#xa;dashed box = trust/network boundary&#xa;&lt;i&gt;Designed target architecture — not provisioned (resource-access limited)&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fillColor=#ffffff;strokeColor=#cccccc;fontSize=10;" parent="1" vertex="1">
+                    <mxGeometry x="30" y="566" width="285" height="120" as="geometry"/>
+                </mxCell>
+                <mxCell id="e_gh_acr" value="push image" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;strokeColor=#605e5c;fontSize=9;fontColor=#3a3a3a;" parent="1" source="github" target="acr" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e_acr_job" value="pull image / deploy" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;strokeColor=#605e5c;fontSize=9;fontColor=#3a3a3a;" parent="1" source="acr" target="job" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e_user" value="HTTPS · view digests" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;strokeColor=#888888;fontSize=9;fontColor=#555555;" parent="1" source="researcher" target="dash" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="345" y="200"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e_kv" value="get secrets (MI)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;strokeColor=#D83B01;fontSize=9;fontColor=#9a2c00;exitX=1;exitY=0.12;entryX=0;entryY=0.5;" parent="1" source="job" target="kv" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e_mi" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;strokeColor=#D83B01;fontSize=9;fontColor=#9a2c00;" parent="1" source="mi" target="kv" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e_gemini" value="primary LLM" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;strokeColor=#0078D4;fontSize=9;fontColor=#004578;" parent="1" source="job" target="gemini" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e_arxiv" value="fetch papers" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;strokeColor=#0078D4;fontSize=9;fontColor=#004578;" parent="1" source="job" target="arxiv" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e_s2" value="references" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;strokeColor=#0078D4;fontSize=9;fontColor=#004578;" parent="1" source="job" target="s2" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e_gemma" value="on quota → local Gemma" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;strokeColor=#0078D4;fontSize=9;fontColor=#004578;" parent="1" source="job" target="gemma" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e_files" value="read/write" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;startArrow=classic;endArrow=classic;strokeColor=#008272;fontSize=9;fontColor=#00605a;exitX=1;exitY=0.7;entryX=0;entryY=0.5;" parent="1" source="job" target="files" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e_blob" value="write digest" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;strokeColor=#008272;fontSize=9;fontColor=#00605a;exitX=1;exitY=0.95;entryX=0;entryY=0.4;" parent="1" source="job" target="blob" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e_dash_blob" value="read digests" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;strokeColor=#008272;fontSize=9;fontColor=#00605a;exitX=0.5;exitY=1;entryX=0;entryY=0.85;" parent="1" source="dash" target="blob" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="510" y="530"/>
+                            <mxPoint x="955" y="530"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e_tel" value="telemetry + logs" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;dashed=1;dashPattern=4 4;strokeColor=#5C2D91;fontSize=9;fontColor=#5C2D91;exitX=0.92;exitY=0;entryX=0.5;entryY=0;" parent="1" source="cae" target="obs" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="940" y="158"/>
+                            <mxPoint x="1394" y="158"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+</mxfile>

@@ -1,0 +1,56 @@
+%% ARIA — layered system architecture (STRUCTURE view; runtime dataflow is in fig 02)
+%% Layout: cross-cutting spine as a vertical column on the LEFT; the five layer bands
+%% stacked in numeric order (5 top → 1 bottom) on the right. No "uses" arrows on purpose
+%% (ARIA's real dependencies are not a strict linear stack — see fig 02 for the dataflow).
+%% Order/placement fixed with invisible links (~~~). Render: mmdc -i 01_architecture.mmd -o 01_architecture.svg
+
+flowchart LR
+    subgraph SPINE["Cross-cutting spine · used by every layer"]
+        direction TB
+        config["Config<br/>(typed .env)"]
+        llm["LLM chain<br/>Gemini → Gemma<br/>+ daily budget"]
+        emb["Embeddings<br/>MiniLM / SPECTER<br/>(P2000)"]
+        config ~~~ llm
+        llm ~~~ emb
+    end
+
+    subgraph STACK[" "]
+        direction TB
+        subgraph L5["Layer 5 · Output &amp; Interface"]
+            direction LR
+            dashboard["FastAPI dashboard<br/>+ JSON API"] ~~~ digest_out["Daily digest<br/>(JSON)"]
+        end
+        subgraph L4["Layer 4 · Storage"]
+            direction LR
+            sqlite["SQLite<br/>archive"] ~~~ chroma["ChromaDB<br/>vector store"] ~~~ seen["Seen-memory<br/>(dedupe)"]
+        end
+        subgraph L3["Layer 3 · Intelligence"]
+            direction LR
+            qexp["Query<br/>expander"] ~~~ summ["Summariser<br/>(6 dimensions)"] ~~~ chain["Chain<br/>builder"] ~~~ comp["Comparator"]
+        end
+        subgraph L2["Layer 2 · Orchestrator"]
+            agent["Agent loop — expand → fetch → summarise → chain → compare → digest"]
+        end
+        subgraph L1["Layer 1 · Ingestion"]
+            direction LR
+            arxiv["arXiv<br/>fetcher"] ~~~ s2["Semantic Scholar<br/>fetcher (+ references)"]
+        end
+        L5 ~~~ L4
+        L4 ~~~ L3
+        L3 ~~~ L2
+        L2 ~~~ L1
+    end
+
+    SPINE ~~~ STACK
+
+    %% Styling — white component boxes; one colour per band; STACK wrapper is invisible.
+    classDef band fill:#ffffff,stroke:#94a3b8,color:#0f172a,stroke-width:1px
+    class dashboard,digest_out,sqlite,chroma,seen,qexp,summ,chain,comp,agent,arxiv,s2,config,llm,emb band
+
+    style STACK fill:none,stroke:none
+    style SPINE fill:#f6f6f6,stroke:#666666,color:#333333,stroke-width:2px,stroke-dasharray:5 5
+    style L5 fill:#e8f4f8,stroke:#0066cc,color:#003366,stroke-width:3px
+    style L4 fill:#ffe8f0,stroke:#cc0066,color:#660033,stroke-width:2px
+    style L3 fill:#f0e8ff,stroke:#7722ff,color:#330066,stroke-width:2px
+    style L2 fill:#fff4e6,stroke:#ff8800,color:#663300,stroke-width:3px
+    style L1 fill:#e8f8e8,stroke:#00aa00,color:#003300,stroke-width:2px

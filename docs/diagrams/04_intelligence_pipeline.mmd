@@ -1,0 +1,80 @@
+%% ARIA — Intelligence Pipeline: From Query to Insights
+%% Render: mmdc -i 04_intelligence_pipeline.mmd -o 04_intelligence_pipeline.svg
+
+graph TD
+    QUERY["Research Topic<br/>e.g. 'regime detection'"]
+
+    %% Query Expansion
+    QUERY --> QE_REWRITE["LLM Rewrite<br/>topic → seed queries"]
+    QE_REWRITE --> QE_EXPAND["Expand<br/>semantic + related"]
+    QE_EXPAND --> QE_FILTER["Filter<br/>redundancy + relevance"]
+    QE_FILTER --> QUERIES_OUT["Expanded Query Set<br/>deduped, ranked"]
+
+    %% Fetching
+    QUERIES_OUT --> FETCH["Fetch Papers<br/>arXiv + S2"]
+    FETCH --> SEEN_CHECK{"Seen<br/>before?"}
+    SEEN_CHECK -->|yes| SKIP["Skip"]
+    SEEN_CHECK -->|no| NEW["New paper"]
+    SKIP --> EMBED
+    NEW --> EMBED
+
+    %% Embedding & Indexing
+    EMBED["Embed<br/>title+abstract → vector"]
+    EMBED --> INDEX["Index in ChromaDB<br/>persistent vector store"]
+
+    %% Summarization (6 dimensions)
+    INDEX --> SUMM_START["Summarise Paper"]
+    SUMM_START --> SUMM_PROB["1. Problem<br/>what challenge?"]
+    SUMM_PROB --> SUMM_METHOD["2. Method<br/>approach / algorithm"]
+    SUMM_METHOD --> SUMM_DATA["3. Dataset<br/>data / benchmarks used"]
+    SUMM_DATA --> SUMM_RESULT["4. Results<br/>key outcomes"]
+    SUMM_RESULT --> SUMM_LIMIT["5. Limitations<br/>scope + assumptions"]
+    SUMM_LIMIT --> SUMM_FUTURE["6. Future Directions<br/>open questions"]
+    SUMM_FUTURE --> SUMMARY["Structured Summary"]
+
+    %% Archiving
+    SUMMARY --> ARCHIVE["Archive<br/>SQLite record"]
+
+    %% Similarity Search & Ranking
+    ARCHIVE --> VEC_SEARCH["Vector Search<br/>find similar papers"]
+    VEC_SEARCH --> RANK["Rank<br/>by relevance score"]
+    RANK --> TOP_K["Top-K Papers<br/>most relevant"]
+
+    %% Chain Construction
+    TOP_K --> CHAIN_BUILD["Build Evolution Chain<br/>similarity + citations"]
+    CHAIN_BUILD --> CHAIN_VERIFY["Verify & Type Edges<br/>relation types + confidence"]
+
+    %% Comparative Analysis
+    SUMMARY --> COMPARE["Comparative Analysis<br/>across new papers"]
+    CHAIN_VERIFY --> COMPARE
+    TOP_K --> COMPARE
+    COMPARE --> INSIGHTS["Key Insights<br/>differences, convergence"]
+
+    %% Final Digest
+    INSIGHTS --> DIGEST["Daily Digest<br/>summaries + chains"]
+    CHAIN_VERIFY --> DIGEST
+    SUMMARY --> DIGEST
+
+    %% Output
+    DIGEST --> JSON["JSON Export"]
+    DIGEST --> API["API/Dashboard"]
+    JSON --> SAVE["Save"]
+    API --> SAVE
+
+    %% Styling by stage
+    classDef stage_query fill:#e8f4f8,stroke:#0066cc,color:#003366,stroke-width:2px
+    classDef stage_fetch fill:#e8ffe8,stroke:#00aa00,color:#003300,stroke-width:2px
+    classDef stage_embed fill:#fff4e6,stroke:#ff8800,color:#663300,stroke-width:2px
+    classDef stage_summ fill:#f0e8ff,stroke:#7722ff,color:#330066,stroke-width:2px
+    classDef stage_chain fill:#ffe8e8,stroke:#cc0000,color:#660000,stroke-width:2px
+    classDef stage_output fill:#ffe8f0,stroke:#cc0066,color:#660033,stroke-width:2px
+    classDef decision fill:#ffff99,stroke:#ffcc00,color:#333333,stroke-width:2px
+
+    class QUERY,QE_REWRITE,QE_EXPAND,QE_FILTER,QUERIES_OUT stage_query
+    class FETCH,SEEN_CHECK,SKIP,NEW,EMBED,INDEX stage_fetch
+    class SUMM_START,SUMM_PROB,SUMM_METHOD,SUMM_DATA,SUMM_RESULT,SUMM_LIMIT,SUMM_FUTURE,SUMMARY stage_summ
+    class VEC_SEARCH,RANK,TOP_K stage_embed
+    class CHAIN_BUILD,CHAIN_VERIFY stage_chain
+    class COMPARE,INSIGHTS,DIGEST stage_summ
+    class JSON,API,SAVE stage_output
+    class SEEN_CHECK decision

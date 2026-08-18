@@ -1,0 +1,59 @@
+%% ARIA — Deep Search: Tiered Depth vs. Cost vs. Accuracy
+%% Render: mmdc -i 06_deep_search_levels.mmd -o 06_deep_search_levels.svg
+
+graph LR
+    subgraph L0["Level 0: Instant<br/>BUILT"]
+        L0_READ["Reads:<br/>embeddings, dates,<br/>S2 refs"]
+        L0_METHOD["Method:<br/>similarity +<br/>temporal direction"]
+        L0_SCOPE["Scope:<br/>whole fetched set"]
+        L0_GROUND["Grounding:<br/>provenance tags<br/>+ confidence tiers"]
+        L0_TIME["Time:<br/>seconds"]
+        L0_COST["Cost:<br/>zero LLM"]
+    end
+
+    subgraph L1["Level 1: Verify<br/>SPRINT 5 DONE"]
+        L1_READ["Reads:<br/>abstracts +<br/>citation context"]
+        L1_METHOD["Method:<br/>LLM verifies<br/>relation type"]
+        L1_SCOPE["Scope:<br/>existing edges<br/>only"]
+        L1_GROUND["Grounding:<br/>explanation refs<br/>context"]
+        L1_TIME["Time:<br/>minutes"]
+        L1_COST["Cost:<br/>mostly Gemma"]
+    end
+
+    subgraph L2["Level 2: Derive<br/>FUTURE"]
+        L2_READ["Reads:<br/>structured claims<br/>cached per paper"]
+        L2_METHOD["Method:<br/>grounded derivation<br/>judgment"]
+        L2_SCOPE["Scope:<br/>top-K candidates<br/>per paper"]
+        L2_GROUND["Grounding:<br/>no quote →<br/>no edge"]
+        L2_TIME["Time:<br/>tens of min<br/>→ hours"]
+        L2_COST["Cost:<br/>Gemma bulk +<br/>Gemini budget-paced"]
+    end
+
+    subgraph L3["Level 3: Deep<br/>FUTURE"]
+        L3_READ["Reads:<br/>full text +<br/>methods + results"]
+        L3_METHOD["Method:<br/>multi-pass claim<br/>extraction + reconcile"]
+        L3_SCOPE["Scope:<br/>full text +<br/>citation context"]
+        L3_GROUND["Grounding:<br/>reconcile conflicts +<br/>surface uncited"]
+        L3_TIME["Time:<br/>hours → days"]
+        L3_COST["Cost:<br/>Gemini reserved<br/>ambiguous pairs"]
+    end
+
+    L0 --> USER_CHOICE
+    L1 --> USER_CHOICE
+    L2 --> USER_CHOICE
+    L3 --> USER_CHOICE
+
+    USER_CHOICE["Researcher<br/>chooses depth<br/>before running"]
+
+    %% Styling - gradient from instant to deep
+    classDef l0 fill:#90ee90,stroke:#00aa00,color:#000000,stroke-width:2px
+    classDef l1 fill:#87ceeb,stroke:#0066cc,color:#ffffff,stroke-width:2px
+    classDef l2 fill:#dda0dd,stroke:#7722ff,color:#ffffff,stroke-width:2px
+    classDef l3 fill:#ff9999,stroke:#cc0000,color:#ffffff,stroke-width:2px
+    classDef choice fill:#ffff99,stroke:#ffcc00,color:#333333,stroke-width:2px
+
+    class L0_READ,L0_METHOD,L0_SCOPE,L0_GROUND,L0_TIME,L0_COST,L0 l0
+    class L1_READ,L1_METHOD,L1_SCOPE,L1_GROUND,L1_TIME,L1_COST,L1 l1
+    class L2_READ,L2_METHOD,L2_SCOPE,L2_GROUND,L2_TIME,L2_COST,L2 l2
+    class L3_READ,L3_METHOD,L3_SCOPE,L3_GROUND,L3_TIME,L3_COST,L3 l3
+    class USER_CHOICE choice

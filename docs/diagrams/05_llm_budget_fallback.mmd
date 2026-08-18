@@ -1,0 +1,76 @@
+%% ARIA — LLM Budget Guard & Gemini→Gemma Fallback Strategy
+%% Render: mmdc -i 05_llm_budget_fallback.mmd -o 05_llm_budget_fallback.svg
+
+flowchart TD
+    START["LLM Call Requested<br/>e.g. summarise, verify edge"]
+
+    %% Budget check
+    START --> BUDGET_CHECK["Check Daily Budget<br/>Gemini quota"]
+    BUDGET_CHECK --> BUDGET_STATE{Budget<br/>Status?}
+
+    %% Within budget
+    BUDGET_STATE -->|within quota<br/>& 5/min OK| GEMINI_CALL["Call Gemini<br/>high-reasoning"]
+    GEMINI_CALL --> GEMINI_RESULT{Gemini<br/>Response?}
+    GEMINI_RESULT -->|success| RESULT_CACHE["Cache result<br/>persist"]
+    GEMINI_RESULT -->|error| FALLBACK_ERR["Error → fallback"]
+    RESULT_CACHE --> RETURN
+
+    %% Over budget or rate limit
+    BUDGET_STATE -->|approaching cap<br/>OR 5 calls/min hit| WARN["Quota warning<br/>or rate-limited"]
+    WARN --> SWITCH_GEMMA
+
+    %% Fallback to Gemma
+    BUDGET_STATE -->|quota exhausted| SWITCH_GEMMA["Switch to Local Gemma<br/>Ollama 4B"]
+    FALLBACK_ERR --> SWITCH_GEMMA
+
+    SWITCH_GEMMA --> GEMMA_CHECK{Gemma<br/>Available?}
+    GEMMA_CHECK -->|running| GEMMA_CALL["Call Gemma Locally<br/>on P2000 GPU"]
+    GEMMA_CHECK -->|not running| GRACEFUL["Graceful Fail<br/>return empty/null"]
+
+    GEMMA_CALL --> GEMMA_RESULT{Gemma<br/>Response?}
+    GEMMA_RESULT -->|success| RESULT_LOCAL["Local result<br/>same schema"]
+    GEMMA_RESULT -->|error| GRACEFUL
+
+    RESULT_LOCAL --> RETURN["Return to caller<br/>with provenance tag"]
+    GRACEFUL --> RETURN
+
+    %% Return logic
+    RETURN --> VALIDATE["Schema validation<br/>Pydantic"]
+    VALIDATE --> VALID{Schema<br/>valid?}
+    VALID -->|yes| USE["Use result"]
+    VALID -->|no| REJECT["Reject<br/>log error"]
+    USE --> END["End"]
+    REJECT --> END
+
+    %% Daily tracking
+    GEMINI_CALL -.->|increment counter| DAILY_LOG["Daily Log<br/>llm/budget.py"]
+    GEMMA_CALL -.->|log source| DAILY_LOG
+    DAILY_LOG -.->|cap hit?| BUDGET_CHECK
+
+    %% Rates
+    subgraph LIMITS["Rate Limits"]
+        GEMINI_LIMIT["Gemini:<br/>• 5 req/min<br/>• ~12 req/day"]
+        GEMMA_LIMIT["Gemma:<br/>• unlimited<br/>• local"]
+        S2_LIMIT["Semantic Scholar:<br/>• 1 req/sec<br/>+ exponential backoff"]
+    end
+
+    %% Styling
+    classDef start fill:#00cc00,stroke:#006600,color:#ffffff,stroke-width:2px
+    classDef budget fill:#ffcc00,stroke:#ff9900,color:#333333,stroke-width:2px
+    classDef gemini fill:#4da6ff,stroke:#0052cc,color:#ffffff,stroke-width:2px
+    classDef gemma fill:#90ee90,stroke:#00aa00,color:#000000,stroke-width:2px
+    classDef fallback fill:#ff9999,stroke:#cc0000,color:#ffffff,stroke-width:2px
+    classDef decision fill:#ffff99,stroke:#ffcc00,color:#333333,stroke-width:2px
+    classDef validate fill:#d4a5ff,stroke:#7722ff,color:#ffffff,stroke-width:2px
+    classDef finish fill:#66ff66,stroke:#00aa00,color:#000000,stroke-width:2px
+    classDef limits fill:#f8f8f8,stroke:#666666,color:#333333,stroke-width:1px
+
+    class START start
+    class BUDGET_CHECK,WARN budget
+    class GEMINI_CALL,GEMINI_RESULT gemini
+    class SWITCH_GEMMA,GEMMA_CALL,GEMMA_CHECK,GEMMA_RESULT gemma
+    class FALLBACK_ERR,GRACEFUL fallback
+    class BUDGET_STATE,GEMINI_RESULT,GEMMA_RESULT,VALID decision
+    class VALIDATE,VALID validate
+    class END finish
+    class LIMITS,GEMINI_LIMIT,GEMMA_LIMIT,S2_LIMIT limits
